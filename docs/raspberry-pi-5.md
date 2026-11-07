@@ -1,0 +1,29 @@
+# Raspberry Pi baseline
+
+Both hosts reported NixOS 25.05 at revision
+`ac62194c3917d5f474c1a844b6fd6da2db95077d` and running kernel `6.6.51`.
+The source configurations select `pkgs.linuxPackages_rpi4` and systemd-boot,
+with EFI variable writes disabled. Preserve this working boot arrangement during
+the flake migration.
+
+| Setting | raspi-u5mi | raspi-5zhd |
+| --- | --- | --- |
+| Local user and group | `miu5` | `hd5z` |
+| Boot configuration limit | 20 | 10 |
+| Additional root delay | None | `rootdelay=10` |
+| USB storage quirk | None | `usb-storage.quirks=152d:0578:u` |
+| Explicit networkd configuration for wlan0 | Present | Absent |
+| Explicit iw system package | Present | Absent |
+| Automatic upgrades | Disabled | Enabled, reboots allowed |
+| Automatic garbage collection | Disabled | Enabled, older than 7 days |
+
+Both hosts configure `end0` with MTU 1400 and enable Wi-Fi using an external
+secrets file. Filesystem UUIDs and generated initrd module lists remain host-specific.
+
+## Firmware inventory still required
+
+The intended setup uses UEFI/ACPI and USB SSDs. The exact installed firmware
+version, UEFI settings and firmware configuration files have not yet been supplied.
+The commented experiments in the imported sources are historical notes, not a
+verified description of the active firmware. Record the actual settings before
+changing firmware, the kernel or boot configuration.
