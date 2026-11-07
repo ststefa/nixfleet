@@ -28,6 +28,10 @@
           unstable = nixpkgs-unstable.legacyPackages.${system};
         };
         modules = [
+          ./modules/common/sudo.nix
+          ./modules/common/timeZone.nix
+          ./modules/common/i18n.nix
+          ./modules/common/console.nix
           ./modules/common/users.nix
           ./modules/services/comin.nix
           comin.nixosModules.comin

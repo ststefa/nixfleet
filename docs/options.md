@@ -1,0 +1,117 @@
+# Nixfleet option reference
+
+This reference covers all 18 currently declared public settings below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` tree are configuration data, not separately declared NixOS options. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
+
+Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).
+
+## Common settings
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.common.packages.exclude` | List of packages | `[ ]` | Remove packages from the shared package set only. Other modules can still install them. |
+| `nixfleet.common.sudo.enable` | Boolean | `true` | Enable sudo. Alias of `security.sudo.enable`. |
+| `nixfleet.common.sudo.wheelNeedsPassword` | Boolean | `false` | Require a password for wheel sudo access when true. Alias of `security.sudo.wheelNeedsPassword`. |
+| `nixfleet.common.sudo.extraConfig` | Lines of text | Existing 60-minute authentication timestamp fragment | Add sudoers configuration. Alias of `security.sudo.extraConfig`; native module fragments also contribute to the final value. |
+| `nixfleet.common.timeZone` | String without spaces, or null | `"Europe/Berlin"` | Host timezone. Alias of `time.timeZone`. It also affects reboot calendar times without an explicit timezone. |
+| `nixfleet.common.i18n.defaultLocale` | String | `"en_GB.UTF-8"` | Default system locale. Alias of `i18n.defaultLocale`. |
+| `nixfleet.common.console.font` | String, absolute path, or null | `"Lat2-Terminus16"` | Console font. Alias of `console.font`. |
+| `nixfleet.common.console.keyMap` | String or absolute path | `"de"` | Console keyboard map. Alias of `console.keyMap`. |
+| `nixfleet.common.console.useXkbConfig` | Boolean | `false` | Derive the console keyboard configuration from XKB when true. Alias of `console.useXkbConfig`. |
+
+Examples:
+
+```nix
+nixfleet.common.packages.exclude = [ pkgs.age ];
+environment.systemPackages = [ pkgs.neovim ];
+nixfleet.common.sudo.wheelNeedsPassword = true;
+nixfleet.common.timeZone = "UTC";
+nixfleet.common.i18n.defaultLocale = "de_DE.UTF-8";
+nixfleet.common.console.keyMap = "us";
+```
+
+The shared sudoers fragment is:
+
+```sudoers
+# Keep auth for this many minutes
+Defaults timestamp_timeout=60
+```
+
+Unlike the scalar defaults, this fragment is an ordinary additive definition with `lib.mkBefore`. A `mkDefault` string would be discarded when native NixOS modules add their own normal-priority sudoers text. Host additions to `extraConfig` merge as lines. Replacing the entire result with `lib.mkForce` also removes native contributions, not just this fragment.
+
+The shared package module defines the package set in [modules/common/packages.nix](../modules/common/packages.nix). Excluding a package does not disable related services or remove packages added elsewhere. Additional native sudo, locale and console options remain available through their original namespaces; the common aliases cover only the fields listed above.
+
+## Atuin
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.services.atuin.enable` | Boolean | `true` | Enable the shared Atuin configuration and integration. |
+| `nixfleet.services.atuin.package` | Package | Stable `pkgs.atuin` from Nixpkgs 26.05 onward; pinned `unstable.atuin` on older releases | Select the installed Atuin CLI package. Both Wyse hosts currently override this with `unstable.atuin`. |
+| `nixfleet.services.atuin.enableBashIntegration` | Boolean | `true` | Enable Atuin's Bash hook. |
+| `nixfleet.services.atuin.flags` | List of strings | `[ "--disable-up-arrow" ]` | Flags passed to the shell integration. |
+| `nixfleet.services.atuin.settings` | TOML value, normally an attribute set | Shared settings plus release-specific defaults | Generate `/etc/atuin/config.toml`. Individual nested values are overridable defaults. |
+
+Examples:
+
+```nix
+nixfleet.services.atuin.package = unstable.atuin;
+nixfleet.services.atuin.settings.sync_address = "http://another-host:8888";
+nixfleet.services.atuin.settings.filter_mode = "session";
+nixfleet.services.atuin.settings.daemon.sync_frequency = 120;
+```
+
+The module encapsulates the release difference: before Nixpkgs 26.05 it generates TOML and the existing Bash hook itself; from 26.05 onward it uses native `programs.atuin`. The pinned Nixpkgs release determines this, not `system.stateVersion`.
+
+Shared settings include the sync endpoint `http://blubox.heldenzeit.net:8888`, automatic sync, host filtering, compact display, sync records and keyboard preferences. On the Pis the existing sync frequency is `"0"`, daemon autostart is enabled and the daemon sync interval is 30 seconds. On the Wyse hosts the frequency is `"1m"`, the daemon uses a systemd user socket with a 60-second interval, and daemon-fuzzy search retains its existing score multipliers. The complete settings are in [modules/services/atuin.nix](../modules/services/atuin.nix).
+
+`settings` is an open TOML tree. Atuin determines which keys it understands; Nix does not validate every key against Atuin's configuration schema. It is therefore not possible to list every potential nested key as a finite set of fleet options here. The current defaults and release-specific behavior, including the Pi's preserved stable-package Bash hook and `ATUIN_CONFIG_DIR=/etc/atuin`, are documented in [Atuin configuration](atuin.md).
+
+## Comin deployment confirmation
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.services.comin.deployConfirmer.mode` | `"manual"`, `"without"` or `"auto"` | `"manual"` | Require confirmation, activate immediately after a successful build, or automatically confirm after a delay. Q1RS currently selects `"without"`. |
+| `nixfleet.services.comin.deployConfirmer.autoconfirm_duration` | Signed integer, seconds | `120` | Delay before automatic confirmation when mode is `"auto"`. Inherited from the pinned comin module. |
+
+The entire `nixfleet.services.comin.deployConfirmer` submodule is an alias of `services.comin.deployConfirmer`. Its two currently available fields are listed above; upstream additions could extend this alias when the comin input is updated. This is not an alias of the entire `services.comin` tree.
+
+```nix
+nixfleet.services.comin.deployConfirmer = {
+  mode = "auto";
+  autoconfirm_duration = 60;
+};
+```
+
+An automatic confirmation delay does not add a health check or change the branch's `switch` or `test` operation. See [deployment behavior](deployment.md).
+
+## Comin reboots
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.services.comin.reboot.enable` | Boolean | `true` | Enable the shared automatic reboot mechanism after successful deployments. |
+| `nixfleet.services.comin.reboot.at` | Nonempty string or null | `null` | Systemd `OnCalendar` expression for a scheduled reboot check. Null selects an immediate check after deployment and agent startup. |
+
+To schedule a daily check at 04:00 in the host's timezone:
+
+```nix
+nixfleet.services.comin.reboot.at = "*-*-* 04:00:00";
+```
+
+To disable automatic reboots:
+
+```nix
+nixfleet.services.comin.reboot.enable = false;
+```
+
+A schedule triggers a check, not an unconditional reboot. Missed calendar times are not caught up after boot. The checker skips paused, failed, running, queued or test deployments and verifies the intended boot profile. A kernel change after a successful `switch`, or an applicable successful `boot` deployment, can cause a reboot. Other boot-time-only changes are not comprehensively detected. See [reboot behavior and tests](reboots.md).
+
+## Inspect effective values
+
+```sh
+just config wy-q1rs nixfleet
+just config raspi-u5mi nixfleet.common
+just config wy-elo2 nixfleet.services.atuin
+```
+
+These commands show evaluated values, including host overrides and upstream contributions. For example, sudo `extraConfig` includes native sudoers fragments as well as our timeout. Packages appear as store paths in JSON.
+
+`mainUser`, `system`, `hostModule` and `nixpkgs` are `mkHost` function parameters rather than `nixfleet.*` options. Native settings such as `networking.firewall.allowedTCPPorts`, `services.comin.retention` and `programs.atuin.daemon.logLevel` keep their upstream names. The fleet namespace is a selected interface, not a replacement for every NixOS option.

@@ -92,7 +92,6 @@
     };
   };
 
-
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
   # networking.firewall.allowedUDPPorts = [ ... ];
@@ -111,15 +110,6 @@
       ];
   };
 
-  time.timeZone = "Europe/Berlin";
-  i18n.defaultLocale = "en_GB.UTF-8";
-
-  console = {
-    font = "Lat2-Terminus16";
-    keyMap = "de";
-    useXkbConfig = false; # use xkb.options in tty.
-  };
-
   # Enable the Flakes feature and the accompanying new nix command-line tool
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
@@ -132,14 +122,6 @@
   #   enable = true;
   #   enableSSHSupport = true;
   # };
-
-  security.sudo = {
-    extraConfig = ''
-      # Keep auth for this many minutes
-      Defaults timestamp_timeout=60
-      '';
-    wheelNeedsPassword = false; # This should really be left at its default (true)
-  };
 
   services.openssh = {
     enable = true;

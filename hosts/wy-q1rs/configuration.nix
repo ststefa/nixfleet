@@ -63,24 +63,6 @@
     };
   };
 
-  security.sudo = {
-    enable = true;
-    extraConfig = ''
-      # Keep auth for this many minutes
-      Defaults timestamp_timeout=60
-      '';
-    wheelNeedsPassword = false;
-  };
-
-  time.timeZone = "Europe/Berlin";
-  i18n.defaultLocale = "en_GB.UTF-8";
-
-  console = {
-    font = "Lat2-Terminus16";
-    keyMap = "de";
-    useXkbConfig = false; # use xkb.options in tty.
-  };
-
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   services.openssh = {

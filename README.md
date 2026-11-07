@@ -36,7 +36,20 @@ The flake's local `mkHost` function defines the common host configuration once: 
 
 Automatic reboots after successful comin deployments are enabled by default. Hosts can configure a calendar time with `nixfleet.services.comin.reboot.at`, or disable them with `nixfleet.services.comin.reboot.enable = false`. See [reboot configuration](docs/reboots.md) for timing, checks and operational commands.
 
-Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example `nixfleet.common.packages.exclude` and `nixfleet.services.comin.deployConfirmer.mode`. Native NixOS option names remain unchanged. See [module and option naming](docs/module-options.md) for aliases, ownership and exceptions.
+Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example `nixfleet.common.packages.exclude` and `nixfleet.services.comin.deployConfirmer.mode`. Native NixOS option names remain unchanged. See the [complete option reference](docs/options.md) for types, defaults and examples, and [module and option naming](docs/module-options.md) for aliases, ownership and exceptions.
+
+## Common host defaults
+
+`mkHost` imports the following small modules for every host. Their values preserve the existing configuration. Scalar settings use `lib.mkDefault`, so host files can override them through the listed fleet options; the existing sudoers timeout is an additive text fragment so upstream sudoers contributions remain intact.
+
+| Module | Existing default | Host override |
+| --- | --- | --- |
+| `modules/common/sudo.nix` | Enabled, passwordless wheel, authentication timestamp of 60 minutes | `nixfleet.common.sudo.*` |
+| `modules/common/timeZone.nix` | `Europe/Berlin` | `nixfleet.common.timeZone` |
+| `modules/common/i18n.nix` | `en_GB.UTF-8` | `nixfleet.common.i18n.defaultLocale` |
+| `modules/common/console.nix` | `Lat2-Terminus16`, German keymap, no XKB-derived keymap | `nixfleet.common.console.*` |
+
+For example, `nixfleet.common.timeZone = "UTC";` changes only that host's timezone. The fleet options are aliases to native NixOS options; their names and merge behavior are preserved. See [module and option naming](docs/module-options.md). Serial boot parameters and the Q1RS serial getty remain in the host configuration.
 
 ## Primary user
 

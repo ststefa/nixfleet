@@ -1,15 +1,23 @@
 # Module layout and option names
 
+For the complete list of currently available options, types, defaults and examples, see the [Nixfleet option reference](options.md). This document explains the naming and alias conventions.
+
 Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The path describes which fleet module owns the option. It is a naming convention for our configuration interface, not automatic discovery or inheritance based on filesystem paths.
 
 | Module | Public fleet options |
 | --- | --- |
 | `modules/common/packages.nix` | `nixfleet.common.packages.exclude` |
+| `modules/common/sudo.nix` | `nixfleet.common.sudo.enable`, `.wheelNeedsPassword`, `.extraConfig` |
+| `modules/common/timeZone.nix` | `nixfleet.common.timeZone` |
+| `modules/common/i18n.nix` | `nixfleet.common.i18n.defaultLocale` |
+| `modules/common/console.nix` | `nixfleet.common.console.font`, `.keyMap`, `.useXkbConfig` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
 | `modules/services/comin-reboot.nix` | `nixfleet.services.comin.reboot.enable`, `nixfleet.services.comin.reboot.at` |
 
 Modules that extend an existing service share its namespace. The `comin-reboot.nix` file therefore belongs under `services.comin.reboot`, even though the implementation is split into a separate file. Prefixes should remain stable when implementation files are reorganized; do not rename a public option solely because a file moved.
+
+A module that owns one value can expose that value directly, as with `nixfleet.common.timeZone`; an extra `.value` level would add no meaning. The common sudo, locale and console modules alias only the listed upstream options, not their entire upstream namespaces. Other native options remain available through `security.sudo`, `i18n` and `console`.
 
 ## Host configuration
 
@@ -27,6 +35,17 @@ Additional packages and other native NixOS settings still use their normal upstr
 environment.systemPackages = [ pkgs.neovim ];
 networking.nftables.enable = true;
 ```
+
+The shared scalar common settings use `lib.mkDefault`, so a host can override individual values without `mkForce`:
+
+```nix
+nixfleet.common.sudo.wheelNeedsPassword = true;
+nixfleet.common.timeZone = "UTC";
+nixfleet.common.i18n.defaultLocale = "de_DE.UTF-8";
+nixfleet.common.console.keyMap = "us";
+```
+
+The sudoers text in `nixfleet.common.sudo.extraConfig` is additive instead: NixOS also contributes native sudoers fragments, so a low-priority default string would be discarded by those normal definitions. Our existing timeout fragment uses `lib.mkBefore` to preserve its content and ordering. Host additions to `extraConfig` merge as lines; deliberately replacing all sudoers fragments requires the normal NixOS override mechanisms and also affects upstream contributions.
 
 The `mainUser`, `system`, `hostModule` and `nixpkgs` arguments of `mkHost` are function parameters. They are not NixOS options and do not belong under `nixfleet.*`.
 

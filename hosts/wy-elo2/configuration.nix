@@ -44,27 +44,9 @@
     };
   };
 
-  security.sudo = {
-    enable = true;
-    extraConfig = ''
-      # Keep auth for this many minutes
-      Defaults timestamp_timeout=60
-      '';
-    wheelNeedsPassword = false;
-  };
-
-  time.timeZone = "Europe/Berlin";
-  i18n.defaultLocale = "en_GB.UTF-8";
-
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
-
-  console = {
-    font = "Lat2-Terminus16";
-    keyMap = "de";
-    useXkbConfig = false; # use xkb.options in tty.
-  };
 
   # Configure keymap in X11
   # services.xserver.xkb.layout = "us";
