@@ -113,7 +113,7 @@ sudo comin suspend
 sudo comin status
 ```
 
-Use a separate copy of the existing checkout under `/var/lib/comin/repository` for emergency edits. Do not edit comin's managed checkout or assume an old `/etc/nixos` installation snapshot is current. Initially activate the local configuration with `nixos-rebuild test`; use `switch` only when it should also become the boot default. Offline builds require locally available flake inputs, sources and build dependencies. A retained, already built system generation can be activated without rebuilding or contacting Git.
+Export the intended revision from comin's bare Git repository at `/var/lib/comin/repository` into a separate source directory for emergency edits, following the procedure below. That directory is not a working checkout and cannot simply be copied as flake source. Do not edit comin's managed repository or assume an old `/etc/nixos` installation snapshot is current. Initially activate the local configuration with `nixos-rebuild test`; use `switch` only when it should also become the boot default. Offline builds require locally available flake inputs, sources and build dependencies. A retained, already built system generation can be activated without rebuilding or contacting Git.
 
 After recovery, carry the intended change into the central repository, review and push it, inspect any pending deployment, and resume comin. Fetching an unchanged Git commit does not necessarily undo a local activation. A deliberate redeployment may be needed. Normal `nixos-rebuild switch` and comin use different profiles, so avoid leaving both in routine use; old manual generations require separate cleanup.
 

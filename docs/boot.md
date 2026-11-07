@@ -1,5 +1,12 @@
 # Shared UEFI boot configuration
 
+<!-- TOC -->
+
+- [One-time Q1RS migration](#one-time-q1rs-migration)
+- [Validation](#validation)
+
+<!-- /TOC -->
+
 `mkHost` imports `modules/common/boot.nix` for all hosts. It sets native NixOS defaults with `lib.mkDefault`: `boot.loader.systemd-boot.enable = true`, `boot.loader.systemd-boot.configurationLimit = 10` and `boot.loader.efi.canTouchEfiVariables = true`. No architecture dispatch, additional framework or new `nixfleet.*` options are needed. These are common operating-system settings; firmware and device exceptions remain in the host configuration. Override them through their native `boot.loader.*` paths.
 
 | Host | Bootloader | Generation limit | EFI variable writes | Explicit timeout |
@@ -15,7 +22,7 @@ The Pis already boot through UEFI firmware, so they use the same NixOS bootloade
 
 The repository now selects systemd-boot for Q1RS. This does not install it on the running machine. The pinned NixOS systemd-boot installer normally updates an existing installation and explicitly fails if none is found. Switching from GRUB therefore requires a one-time `nixos-rebuild switch --install-bootloader`; a normal comin deployment alone is insufficient.
 
-Suspend comin and check that no deployment is still running before this maintenance step. Following the [local maintenance procedure](deployment.md#local-emergency-changes-without-git), prepare a separate checkout containing this reviewed change. From that checkout on Q1RS, run:
+Suspend comin and check that no deployment is still running before this maintenance step. Following the [local maintenance procedure](deployment.md#local-emergency-changes-without-git), export the reviewed commit from comin's bare Git repository into a separate source directory. Verify that its root contains `flake.nix` and that the printed commit ID is the intended bootloader change. A plain directory copy of `/var/lib/comin/repository` is not a working checkout. From the exported source directory on Q1RS, run:
 
 ```sh
 sudo nixos-rebuild switch --install-bootloader --flake .#wy-q1rs

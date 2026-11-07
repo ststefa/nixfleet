@@ -1,5 +1,20 @@
 # Deployment
 
+<!-- TOC -->
+
+- [Sources and current scope](#sources-and-current-scope)
+- [Automatic deploy-key bootstrap](#automatic-deploy-key-bootstrap)
+- [First publication and activation](#first-publication-and-activation)
+- [Polling and activation](#polling-and-activation)
+- [Pause, retention and recovery](#pause-retention-and-recovery)
+- [Local emergency changes without Git](#local-emergency-changes-without-git)
+    - [Pause and prepare a separate working copy](#pause-and-prepare-a-separate-working-copy)
+    - [Build and activate locally](#build-and-activate-locally)
+    - [Restore an already built generation](#restore-an-already-built-generation)
+    - [Return to GitOps](#return-to-gitops)
+- [Validation commands](#validation-commands)
+
+<!-- /TOC -->
 ## Sources and current scope
 
 Edit the flake on the Mac and publish reviewed changes to `ssh://forgejo@jo.nom.cx/nix/nixfleet.git`. All four flake hosts (`wy-elo2`, `wy-q1rs`, `raspi-u5mi` and `raspi-5zhd`) enable comin. Q1RS already uses GitOps; Elo2 and both Pis require an initial activation and deploy-key registration. `/etc/nixos` on Q1RS is not comin's source of configuration; it is the old installation snapshot if it has not yet been moved aside.
@@ -101,13 +116,19 @@ sudo comin status
 
 Suspension prevents new builds and deployments but does not interrupt a deployment that has already started. Wait for it to finish before changing the system manually. Our reboot checker also skips a paused agent. Check the pause state again after an agent restart or reboot rather than assuming it remains unchanged. If the agent cannot be controlled, stop it with `sudo systemctl stop comin` and verify it is stopped; reassess its state after any subsequent activation.
 
-If comin has already fetched the repository, copy that checkout to a new emergency directory. The following example assumes `/root/nixfleet-emergency` does not exist yet:
+Comin stores a bare Git repository at `/var/lib/comin/repository`, not a working checkout. Copying that directory with `cp -a` copies Git metadata and does not put `flake.nix` at the destination root. Export the intended fetched revision into a separate source directory instead. The following example uses `origin/main` and assumes `/root/nixfleet-emergency` does not exist yet:
 
 ```sh
-sudo cp -a /var/lib/comin/repository /root/nixfleet-emergency
+nixfleet_commit=$(sudo git --git-dir=/var/lib/comin/repository rev-parse --verify 'refs/remotes/origin/main^{commit}')
+printf '%s\n' "$nixfleet_commit"
+sudo git --git-dir=/var/lib/comin/repository archive \
+  --output=/root/nixfleet-emergency.tar "$nixfleet_commit"
+sudo mkdir /root/nixfleet-emergency
+sudo tar -xf /root/nixfleet-emergency.tar -C /root/nixfleet-emergency
+sudo test -f /root/nixfleet-emergency/flake.nix
 ```
 
-Make changes only in this copy. Keep the existing `flake.lock`; do not update inputs during an offline recovery. The comin checkout may contain a fetched commit that is not the currently active generation, so compare its commit with the successful deployment shown by `comin status` and choose the intended starting revision before editing. If no checkout is available, supply a previously saved source copy. An old `/etc/nixos` snapshot is not automatically the current GitOps configuration.
+Check the printed commit ID against the revision you intend to use before building; a fetched commit need not match the currently active generation. For recovery from a bad change, replace the ref in `rev-parse` with the retained known-good commit ID shown by `comin status` or deployment history. Make changes only in the exported source directory. Keep its existing `flake.lock`; do not update inputs during an offline recovery. The archive contains the tracked source files without Git metadata; this fleet currently has no Git submodules. If the required objects are unavailable, supply a previously saved source copy. An old `/etc/nixos` snapshot is not automatically the current GitOps configuration.
 
 ### Build and activate locally
 
