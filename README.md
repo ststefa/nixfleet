@@ -70,5 +70,3 @@ by these Nix files.
 See [deployment notes](docs/deployment.md) and
 [Raspberry Pi notes](docs/raspberry-pi-5.md) before activating a configuration.
 For the new host, see [Wyse notes](docs/wy-q1rs.md).
-The separate [live image and rehearsal guide](docs/wy-q1rs-live-test.md) provides
-a serial boot test before replacing Proxmox.

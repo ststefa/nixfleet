@@ -18,15 +18,8 @@
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-pi, nixpkgs-unstable, disko, comin, ... }: {
-    packages.x86_64-linux.wy-q1rs-live =
-      self.nixosConfigurations.wy-q1rs-live.config.system.build.isoImage;
-
+  outputs = { nixpkgs, nixpkgs-pi, nixpkgs-unstable, disko, comin, ... }: {
     nixosConfigurations = {
-      wy-q1rs-live = nixpkgs.lib.nixosSystem {
-        modules = [ ./installers/wy-q1rs-live.nix ];
-      };
-
       wy-q1rs = nixpkgs.lib.nixosSystem {
         modules = [
           disko.nixosModules.disko

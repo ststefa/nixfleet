@@ -5,9 +5,6 @@ SSD boot, serial login, Ethernet and SSH were verified after installation, with
 no failed systemd units. The installed baseline was
 `26.05.20261031.fa13731`. Its UEFI entry is `NixOS-boot`.
 
-For the installation rehearsal and recovery image, see
-[the live boot test guide](wy-q1rs-live-test.md).
-
 ## Configuration aligned with wy-elo2
 
 The repository configuration now adopts Elo2's server settings:
