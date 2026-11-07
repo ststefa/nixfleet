@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   programs.ssh.knownHosts."jo.nom.cx" = {
@@ -32,8 +32,8 @@
       }
     ];
 
-    # Build automatically; confirm each activation during the initial rollout.
-    deployConfirmer.mode = "manual";
+    # Require confirmation unless a host explicitly enables automatic deployment.
+    deployConfirmer.mode = lib.mkDefault "manual";
     retention = {
       deployment_boot_entry_capacity = 10;
       deployment_successful_capacity = 10;
@@ -41,8 +41,8 @@
     };
 
     exporter = {
-      listen_address = "127.0.0.1";
-      openFirewall = false;
+      listen_address = "0.0.0.0";
+      openFirewall = true;
     };
   };
 

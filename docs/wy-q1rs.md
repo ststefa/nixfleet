@@ -1,9 +1,6 @@
 # wy-q1rs
 
-The Wyse 5070 was installed with NixOS 26.05 on the internal Samsung SSD.
-SSD boot, serial login, Ethernet and SSH were verified after installation, with
-no failed systemd units. The installed baseline was
-`26.05.20261031.fa13731`. Its UEFI entry is `NixOS-boot`.
+The Wyse 5070 was installed with NixOS 26.05 on the internal Samsung SSD. SSD boot, serial login, Ethernet and SSH were verified after installation, with no failed systemd units. The installed baseline was `26.05.20261031.fa13731`. Its UEFI entry is `NixOS-boot`.
 
 ## Configuration aligned with wy-elo2
 
@@ -26,72 +23,43 @@ The repository configuration now adopts Elo2's server settings:
   standalone generation-pruning timer with comin's deployment retention.
 - Ten GRUB boot menu generations.
 
-The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot,
-serial login and SSH access were verified. The `rsq1` account uses SSH keys;
-no password is supplied in Git. The existing mutable root password and root SSH
-key configuration are preserved.
+The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot, serial login and SSH access were verified. The `rsq1` account uses SSH keys; no password is supplied in Git. The existing mutable root password and root SSH key configuration are preserved.
 
-Unlike Elo2, Q1RS keeps channel-based automatic upgrades and automatic upgrade
-reboots disabled, because deployments will use comin and locked flake inputs.
-The repository now prepares comin with automatic per-host key generation and
-manual deployment confirmation; see [deployment notes](deployment.md). Its
-activation and the manual Forgejo deploy-key registration are separate bootstrap
-steps. The standalone pruning timer is removed when this configuration is activated.
+Unlike Elo2, Q1RS keeps channel-based automatic upgrades and automatic upgrade reboots disabled, because deployments will use comin and locked flake inputs. The repository now prepares comin with automatic per-host key generation and automatic deployment confirmation selected in `hosts/wy-q1rs/default.nix`; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
 
 ## Host-specific boot and storage
 
-The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mount
-layout are not copied. The 119.2 GiB Samsung SSD is addressed as:
+The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mount layout are not copied. The 119.2 GiB Samsung SSD is addressed as:
 
 ```text
 /dev/disk/by-id/ata-SAMSUNG_MZNLN128HAHQ-000H1_S3T8NA1M162975
 ```
 
-Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root partition
-occupying the remaining space. There is no swap partition. The separate 29.1 GiB
-eMMC is not included. Rebuilding the NixOS configuration does not run Disko's
-formatting script; do not rerun that destructive script on the installed disk.
+Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root partition occupying the remaining space. There is no swap partition. The separate 29.1 GiB eMMC is not included. Rebuilding the NixOS configuration does not run Disko's formatting script; do not rerun that destructive script on the installed disk.
 
-`configuration.nix` imports `hardware-configuration.nix` and `disk-config.nix`.
-The hardware file contains the architecture and the initrd modules retained from
-the tested installation; it is manually maintained, not a new hardware scan.
-`default.nix` only provides the directory entry point used by the flake.
+`configuration.nix` imports `hardware-configuration.nix` and `disk-config.nix`. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` only provides the directory entry point used by the flake.
 
 ## Serial console
 
-Keep the verified GRUB serial configuration and custom `serial-getty@ttyS0` service.
-The two kernel parameters configure separate outputs:
+Keep the verified GRUB serial configuration and custom `serial-getty@ttyS0` service. The two kernel parameters configure separate outputs:
 
 - `console=tty0`: local display.
 - `console=ttyS0,115200n8`: serial console, placed last to select `/dev/console`.
 
-GRUB's settings apply to the boot menu, the kernel parameters to kernel output,
-and the getty service to login. The Elo2 alignment preserves all three.
+GRUB's settings apply to the boot menu, the kernel parameters to kernel output, and the getty service to login. The Elo2 alignment preserves all three.
 
 ## Source management
 
-The Mac checkout is the editing location. The repository under `/etc/nixos` on the
-host is the installation snapshot until the GitOps transition is complete. The
-alignment does not update or activate that snapshot, publish Git changes, or
-modify the other hosts.
+The Mac checkout is the editing location. The repository under `/etc/nixos` on the host is the installation snapshot until the GitOps transition is complete. The alignment does not update or activate that snapshot, publish Git changes, or modify the other hosts.
 
-Q1RS intentionally keeps its existing stable lock revision during this alignment.
-Elo2 was installed through channels and can have a different Nixpkgs revision even
-when both report release 26.05. Matching settings does not imply identical package
-versions.
+Q1RS intentionally keeps its existing stable lock revision during this alignment. Elo2 was installed through channels and can have a different Nixpkgs revision even when both report release 26.05. Matching settings does not imply identical package versions.
 
 ## Alignment validation
 
-On 2026-11-07 the flake evaluation, effective option checks and full system build
-on Q1RS succeeded. The built system is:
+On 2026-11-07 the flake evaluation, effective option checks and full system build on Q1RS succeeded. The built system is:
 
 ```text
 /nix/store/wc7377hjdgsis8ab322lhydy3wxbys77-nixos-system-wy-q1rs-26.05.20261031.fa13731
 ```
 
-The explicit package list matches Elo2. The original root authorized key and
-serial getty command are retained, and the existing Pi configurations, Elo2 source
-files and the existing Nixpkgs revisions were left unchanged. Activation and a
-subsequent reboot of this alignment were verified by the operator. The later
-comin bootstrap and DNSSEC exception are documented separately in the deployment
-notes.
+The explicit package list matches Elo2. The original root authorized key and serial getty command are retained, and the existing Pi configurations, Elo2 source files and the existing Nixpkgs revisions were left unchanged. Activation and a subsequent reboot of this alignment were verified by the operator. The later comin bootstrap and DNSSEC exception are documented separately in the deployment notes.
