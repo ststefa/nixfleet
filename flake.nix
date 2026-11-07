@@ -18,29 +18,32 @@
     };
   };
 
-  outputs = inputs@{ nixpkgs-pi, nixpkgs-unstable, comin, ... }:
+  outputs = inputs@{ nixpkgs-pi, nixpkgs-unstable, ... }:
   let
-    mkHost = { system, hostModule, mainUser, nixpkgs ? inputs.nixpkgs }:
+    mkHost = { hostname, system, mainUser, nixpkgs ? inputs.nixpkgs }:
       nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = {
-          inherit inputs mainUser;
+          inherit inputs mainUser hostname;
           unstable = nixpkgs-unstable.legacyPackages.${system};
         };
         modules = [
           ./modules/common/boot.nix
           ./modules/common/nix.nix
+          ./modules/common/network.nix
+          ./modules/common/firewall.nix
           ./modules/common/sudo.nix
           ./modules/common/timeZone.nix
           ./modules/common/i18n.nix
           ./modules/common/console.nix
           ./modules/common/users.nix
           ./modules/services/comin.nix
-          comin.nixosModules.comin
-          { services.comin.package = comin.packages.${system}.comin; }
           ./modules/services/atuin.nix
           ./modules/services/collectd.nix
-          hostModule
+          ./modules/services/openssh.nix
+          ./modules/services/locate.nix
+          ./modules/services/resolved.nix
+          (./hosts + "/${hostname}/default.nix")
         ];
       };
   in {
@@ -67,29 +70,29 @@
 
     nixosConfigurations = {
       wy-elo2 = mkHost {
+        hostname = "wy-elo2";
         system = "x86_64-linux";
         mainUser = "2leo";
-        hostModule = ./hosts/wy-elo2;
       };
 
       wy-q1rs = mkHost {
+        hostname = "wy-q1rs";
         system = "x86_64-linux";
         mainUser = "rsq1";
-        hostModule = ./hosts/wy-q1rs;
       };
 
       raspi-u5mi = mkHost {
+        hostname = "raspi-u5mi";
         system = "aarch64-linux";
         mainUser = "miu5";
         nixpkgs = nixpkgs-pi;
-        hostModule = ./hosts/raspi-u5mi;
       };
 
       raspi-5zhd = mkHost {
+        hostname = "raspi-5zhd";
         system = "aarch64-linux";
         mainUser = "hd5z";
         nixpkgs = nixpkgs-pi;
-        hostModule = ./hosts/raspi-5zhd;
       };
     };
   };

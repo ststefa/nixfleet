@@ -8,6 +8,8 @@
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
+      ./network.nix
+      ./firewall.nix
       ../../modules/common/packages.nix
     ];
 # Failing experiment with nonworking firmware in 26.05+mainline kernel
@@ -43,69 +45,6 @@
     ];
   };
 
-  networking.hostName = "raspi-u5mi";
-  networking.domain = "heldenzeit.net";
-
-  networking.useNetworkd = true;
-  networking.dhcpcd.enable = false;
-
-  systemd.network = {
-    enable = true;
-    networks.end0 = {
-      matchConfig.Name = "end0";
-      networkConfig = {
-        DHCP = "ipv4";
-        IPv6AcceptRA = true;
-      };
-      linkConfig = {
-        # make routing on this interface a dependency for network-online.target
-        #RequiredForOnline = "routable";
-        # The default 1500 causes ssh connections to hang upon initialization, reason not understood, maybe https://unix.stackexchange.com/questions/722954/ssh-stuck-at-expecting-ssh2-msg-kex-ecdh-reply
-        MTUBytes = 1400;
-      };
-    };
-    networks.wlan0 = {
-      matchConfig.Name = "wlan0";
-      #matchConfig.Type = "wlan";
-      networkConfig = {
-        DHCP = "ipv4";
-        IPv6AcceptRA = true;
-      };
-      linkConfig = {
-        #RequiredForOnline = "routable";
-        RequiredForOnline = "no";
-      };
-    };
-    # Does not put link down
-    #links.wlan0.enable = false;
-  };
-
-  # wireless over systemd not figured out yet
-  networking.wireless = {
-    enable = true;
-    secretsFile = "/etc/wireless-secrets.conf";
-    networks = {
-      "Huuskontor" = {
-        pskRaw = "ext:psk";
-        # Pin to 5GHz, possible since 26.05
-        #bssid = "6c:cd:d6:e6:0f:f2";
-      };
-    };
-  };
-
-  networking.firewall = {
-    enable = true;
-    allowedTCPPorts = [
-        22
-        80
-        443
-        6443 # k3s
-      ];
-      allowedUDPPorts = [
-        8472 # k3s, flannel
-      ];
-  };
-
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 
   # Some programs need SUID wrappers, can be configured further or are
@@ -115,20 +54,6 @@
   #   enable = true;
   #   enableSSHSupport = true;
   # };
-
-  services.openssh = {
-    enable = true;
-    settings.X11Forwarding = true;
-  };
-  services.locate = {
-    enable = true;
-  };
-  services.resolved = {
-    enable = true;
-    dnssec = "allow-downgrade";
-    # Since 26.05:
-    #settings.Resolve.DNSSEC = "allow-downgrade";
-  };
 
   # Copy the NixOS configuration file and link it from the resulting system
   # (/run/current-system/configuration.nix). This is useful in case you

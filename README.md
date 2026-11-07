@@ -30,7 +30,7 @@ hosts/<hostname>/
 
 The Wyse entry point imports `configuration.nix`, which imports `hardware-configuration.nix` and `disk-config.nix`. Disko generates its filesystem definitions; the manually maintained hardware file retains the tested initrd modules and architecture.
 
-The flake's local `mkHost` function defines the common host configuration once: it imports the upstream comin module and shared comin configuration, enables the service, selects its architecture-specific package and passes `inputs` and the matching `unstable` package set through `specialArgs`. Each host declares its `system`, `hostModule`, `mainUser` and, when needed, a different `nixpkgs` input. Stable Nixpkgs is the default; both Pis explicitly select `nixpkgs-pi`. Q1RS's `default.nix` imports Disko and holds host-specific overrides.
+The flake's local `mkHost` function assembles the common modules once and passes `hostname`, `mainUser`, `inputs` and the matching `unstable` package set through `specialArgs`. The shared comin module enables the service and selects its architecture-specific package from `inputs.comin`; the shared network module assigns `networking.hostName` from `hostname`. Each host declares its `hostname`, `system`, `mainUser` and, when needed, a different `nixpkgs` input. `hostname` selects `hosts/<hostname>/default.nix` and sets `networking.hostName`; host files no longer repeat the hostname. Keep the output name and `hostname` identical so host selection and comin's machine name agree. Stable Nixpkgs is the default; both Pis explicitly select `nixpkgs-pi`. Q1RS's `default.nix` imports Disko and holds host-specific overrides.
 
 `modules/services/comin.nix` provides pull-based deployment for all four flake hosts, including an automatic per-host SSH key bootstrap. Public-key registration in Forgejo is manual initially. Builds are automatic. Activations require confirmation by default; Q1RS explicitly enables automatic activation in its host configuration. Other shared modules, roles and CI will be added in later steps. Hosts remain explicitly declared; `mkHost` is a local function around native `nixosSystem`, with no automatic module discovery or additional framework.
 
@@ -40,6 +40,8 @@ Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example
 
 `modules/services/collectd.nix` centralizes monitoring, its TCP 9103 firewall opening and both the `Requires` and `After` dependencies on `network-online.target`. Hosts can override the exposed native settings through `nixfleet.services.collectd.*`. See [collectd and startup ordering](docs/collectd.md).
 
+`modules/services/openssh.nix`, `locate.nix` and `resolved.nix` centralize the other shared services with overridable defaults. OpenSSH enables X11 forwarding and permits root login with keys; locate and resolved remain enabled. Resolved retains DNSSEC `allow-downgrade` using the native API of each host's pinned release. Host-specific SSH keys and serial getty configuration remain local; the global `nom.cx` DNSSEC exception now applies to all hosts. Q1RS contains commented override examples. See the [service option reference](docs/options.md#openssh-locate-and-resolved).
+
 ## Common host defaults
 
 `mkHost` imports the following small modules for every host. Existing values are preserved except for the requested Q1RS bootloader change. Scalar settings use `lib.mkDefault`, so host files can override them through the listed option paths; the existing sudoers timeout is an additive text fragment so upstream sudoers contributions remain intact.
@@ -47,6 +49,8 @@ Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example
 | Module | Existing default | Host override |
 | --- | --- | --- |
 | `modules/common/boot.nix` | systemd-boot, ten generations, EFI variable writes enabled | Native `boot.loader.*`; Pi exceptions stay host-specific |
+| `modules/common/network.nix` | Domain `heldenzeit.net`, networkd enabled, dhcpcd disabled | `nixfleet.common.network.*` and native interface settings |
+| `modules/common/firewall.nix` | Firewall enabled, TCP 22/80/443, unchanged per-host backend | `nixfleet.common.firewall.*` and native service/host port additions |
 | `modules/common/nix.nix` | Experimental features `nix-command` and `flakes`; automatic GC daily at 04:00, persistent, `--delete-older-than 7d` | `nixfleet.common.nix.gc.*` for GC, native `nix.settings.*` for additional settings |
 | `modules/common/sudo.nix` | Enabled, passwordless wheel, authentication timestamp of 60 minutes | `nixfleet.common.sudo.*` |
 | `modules/common/timeZone.nix` | `Europe/Berlin` | `nixfleet.common.timeZone` |
@@ -57,14 +61,18 @@ For example, `nixfleet.common.timeZone = "UTC";` changes only that host's timezo
 
 The shared boot defaults work for both x86_64 and the existing UEFI-based Raspberry Pi installations. Pi EFI variable writes, timeout and U5MI's generation limit retain their existing values. Q1RS changes from GRUB to systemd-boot and requires a one-time installation step; serial boot-menu access then depends on firmware redirection. See [boot configuration](docs/boot.md).
 
+## Network profiles and firewall
+
+`hosts/<hostname>/network.nix` explicitly imports `modules/network/standard.nix` for the Wyse hosts or `modules/network/raspberry.nix` for the Pis. Shared base settings and firewall policy are separate modules under `common`. Pi WLAN differences remain host-specific. Optional host `firewall.nix` files hold the Pi k3s/flannel openings and Q1RS’s nftables selection. Service-owned ports stay with their services. The global `nom.cx` exception is provided by resolved for all four hosts. See [network profiles and firewall policy](docs/network.md) for defaults, overrides and validation.
+
 ## Primary user
 
 `mkHost` requires a `mainUser` name and passes it through `specialArgs` to `modules/common/users.nix`. That shared module defines a normal user, a matching primary group, wheel membership and the existing administrator SSH public key. Host configurations no longer repeat those definitions. Existing names remain `2leo` on Elo2, `rsq1` on Q1RS, `miu5` on U5MI and `hd5z` on 5ZHD; home directories and sudo settings remain unchanged. Root's separate authorized key on Q1RS remains host-specific.
 
 ```nix
 wy-q1rs = mkHost {
+  hostname = "wy-q1rs";
   system = "x86_64-linux";
-  hostModule = ./hosts/wy-q1rs;
   mainUser = "rsq1";
 };
 ```
@@ -122,7 +130,7 @@ See the [emergency procedure](docs/deployment.md#local-emergency-changes-without
 
 ## Preserved behavior
 
-Boot settings are preserved except for the deliberate Q1RS migration from GRUB to systemd-boot described above. Filesystems, users, networking and existing package selections are preserved. All flake hosts now use comin; channel-based automatic upgrades are disabled to avoid competing deployment mechanisms. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
+Boot settings are preserved except for the deliberate Q1RS migration from GRUB to systemd-boot described above. Filesystems, users, interface configuration and existing package selections are preserved. The `nom.cx` DNSSEC exception now applies globally to all hosts. All flake hosts now use comin; channel-based automatic upgrades are disabled to avoid competing deployment mechanisms. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
 
 - All four hosts use the shared automatic garbage collection defaults, including U5MI, where it was previously disabled. Both Pis use comin with manual deployment confirmation.
 - The system package uses unstable Atuin, while Bash integration explicitly uses

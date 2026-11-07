@@ -9,10 +9,7 @@ The repository configuration now adopts Elo2's server settings:
 - User and group `rsq1`, with the existing administrator SSH key and wheel access.
 - Passwordless sudo for wheel and a 60-minute authentication timestamp.
 - Domain `heldenzeit.net`, locale `en_GB.UTF-8`, German console keymap and Berlin time.
-- systemd-networkd on `enp1s0`, IPv4 DHCP, IPv6 router advertisements and resolved
-  with DNSSEC `allow-downgrade`. The LAN view of `nom.cx` has a per-link DNSSEC
-  negative trust anchor after observed `missing-key` failures; other domains keep
-  their existing DNSSEC policy. dhcpcd is disabled.
+- systemd-networkd on `enp1s0`, IPv4 DHCP, IPv6 router advertisements and resolved with DNSSEC `allow-downgrade`. The LAN view of `nom.cx` now has a global negative trust anchor shared by all hosts, replacing the former per-link exception. Other domains keep their existing DNSSEC policy. dhcpcd is disabled.
 - Elo2's system packages, collectd plugins and Prometheus endpoint on TCP 9103,
   locate, and SSH X11 forwarding.
 - Native NixOS Atuin configuration, Bash integration and the existing sync endpoint.
@@ -27,9 +24,13 @@ The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot, s
 
 Both Wyse hosts now disable channel-based automatic upgrades and automatic upgrade reboots in the repository configuration, because deployments use comin and locked flake inputs. Elo2 still requires its initial activation. The repository now prepares comin with automatic per-host key generation and automatic deployment confirmation selected in `hosts/wy-q1rs/default.nix`; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
 
+## Network profile
+
+`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides and static-address examples live in the host network file. The `nom.cx` exception is now global in the shared resolved module. See [network profiles and firewall policy](network.md).
+
 ## Firewall
 
-Q1RS enables `networking.nftables.enable` to use the native nftables backend for the NixOS firewall. Existing `networking.firewall` port declarations remain in effect, including service-managed port openings. After activation, inspect the generated rules with `sudo nft list ruleset`.
+Q1RS’s `firewall.nix` enables `nixfleet.common.firewall.nftables.enable` to use the native nftables backend for the NixOS firewall. Existing `networking.firewall` port declarations remain in effect, including service-managed port openings. After activation, inspect the generated rules with `sudo nft list ruleset`.
 
 ## Host-specific boot and storage
 
@@ -41,7 +42,7 @@ The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mou
 
 Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root partition occupying the remaining space. There is no swap partition. The separate 29.1 GiB eMMC is not included. Rebuilding the NixOS configuration does not run Disko's formatting script; do not rerun that destructive script on the installed disk.
 
-`configuration.nix` imports `hardware-configuration.nix`, `disk-config.nix` and the common package module. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` provides the directory entry point, imports Disko through the flake `inputs` and sets host-specific overrides. The upstream comin module, the shared comin configuration and its package selection are provided centrally by the flake for all hosts.
+`configuration.nix` imports `hardware-configuration.nix`, `disk-config.nix`, the host network and firewall modules, and the common package module. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` provides the directory entry point, imports Disko through the flake `inputs` and sets host-specific overrides. The flake imports the shared comin module for all hosts; that module imports the upstream module and owns its package selection through `inputs.comin`.
 
 ## Serial console
 

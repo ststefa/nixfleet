@@ -8,35 +8,10 @@
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
+      ./network.nix
       ../../modules/common/packages.nix
       ./filesystems.nix
     ];
-
-  networking.hostName = "wy-elo2";
-  networking.domain = "heldenzeit.net";
-
-  networking.useDHCP = false;
-  networking.dhcpcd.enable = false;
-
-  networking.firewall = {
-    enable = true;
-    allowedTCPPorts = [
-        22
-        80
-        443
-      ];
-  };
-
-  systemd.network = {
-    enable = true;
-    networks.enp1s0 = {
-      matchConfig.Name = "enp1s0";
-      networkConfig = {
-        DHCP = "ipv4";
-        IPv6AcceptRA = true;
-      };
-    };
-  };
 
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
@@ -69,22 +44,6 @@
   #   enable = true;
   #   enableSSHSupport = true;
   # };
-
-  # List services that you want to enable:
-
-  services.openssh = {
-    enable = true;
-    settings.X11Forwarding = true;
-  };
-
-  services.locate = {
-    enable = true;
-  };
-
-  services.resolved = {
-    enable = true;
-    settings.Resolve.DNSSEC = "allow-downgrade";
-  };
 
   # Keep the OS on stable while using the same Atuin pin as Q1RS.
   nixfleet.services.atuin.package = unstable.atuin;

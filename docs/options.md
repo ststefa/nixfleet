@@ -1,6 +1,6 @@
 # Nixfleet option reference
 
-This reference covers all 26 currently declared public settings below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
+This reference covers the public settings and aliased configuration subtrees below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. OpenSSH `settings` and resolved `settings` retain the complete native settings subtrees, including their upstream validation and defaults. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
 
 Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).
 
@@ -21,6 +21,14 @@ Every host created by `mkHost` receives these modules. Put host overrides in its
 | `nixfleet.common.nix.gc.dates` | Calendar string on 25.05; list of calendar strings on 26.05, also accepting a single string | `"04:00"` | Run daily at 04:00 in the host timezone. Alias of `nix.gc.dates`. |
 | `nixfleet.common.nix.gc.persistent` | Boolean | `true` | Catch up missed GC timer runs when the timer becomes active again. Alias of `nix.gc.persistent`. |
 | `nixfleet.common.nix.gc.options` | String | `"--delete-older-than 7d"` | Arguments passed to `nix-collect-garbage`, including its old-generation cleanup policy. Alias of `nix.gc.options`. |
+| `nixfleet.common.network.domain` | Null or hostname string | `"heldenzeit.net"` | Alias of `networking.domain`. |
+| `nixfleet.common.network.useDHCP` | Boolean | `false` in the standard profile; existing hardware default on the Pis | Alias of `networking.useDHCP`; profile-level behavior is retained. |
+| `nixfleet.common.network.useNetworkd` | Boolean | `true` in the Raspberry profile; native default otherwise | Alias of `networking.useNetworkd`. Both profiles use explicit systemd-networkd units. |
+| `nixfleet.common.network.dhcpcd.enable` | Boolean | `false` | Alias of `networking.dhcpcd.enable`. |
+| `nixfleet.common.firewall.enable` | Boolean | `true` | Alias of `networking.firewall.enable`. |
+| `nixfleet.common.firewall.nftables.enable` | Boolean | `false`; Q1RS selects `true` | Alias of `networking.nftables.enable`; backend migration is explicit. |
+| `nixfleet.common.firewall.allowedTCPPorts` | List of port numbers | `[ 22 80 443 ]` | Common TCP set, merged into native ports alongside service and host contributions. |
+| `nixfleet.common.firewall.allowedUDPPorts` | List of port numbers | `[ ]` | Common UDP set, merged into native ports alongside service and host contributions. |
 
 Examples:
 
@@ -49,6 +57,31 @@ Unlike the scalar defaults, this fragment is an ordinary additive definition wit
 The shared package module defines the package set in [modules/common/packages.nix](../modules/common/packages.nix). Excluding a package does not disable related services or remove packages added elsewhere. Additional native sudo, locale and console options remain available through their original namespaces; the common aliases cover only the fields listed above.
 
 Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an explicit seven-day policy on the Wyse hosts, which previously passed no extra GC arguments. Setting `nixfleet.common.nix.gc.automatic = false` disables the timer. Comin's deployment retention is a separate policy; GC cannot delete store paths still protected by GC roots. The common Nix module also enables `nix-command` and `flakes` directly under `nix.settings.experimental-features`; hosts can add features through that native list.
+
+## OpenSSH, locate and resolved
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.services.openssh.enable` | Boolean | `true` | Enable the SSH server. Alias of `services.openssh.enable`. |
+| `nixfleet.services.openssh.settings` | Native OpenSSH settings submodule | `X11Forwarding = true`, `PermitRootLogin = "prohibit-password"`, plus upstream defaults | Configure sshd using native field names and types. Individual fleet fields are overridable defaults. |
+| `nixfleet.services.locate.enable` | Boolean | `true` | Enable the locate database update service. Alias of `services.locate.enable`. |
+| `nixfleet.services.resolved.enable` | Boolean | `true` | Enable systemd-resolved. Alias of `services.resolved.enable`. |
+| `nixfleet.services.resolved.settings` | Native resolved settings subtree, NixOS 26.05 onward | `Resolve.DNSSEC = "allow-downgrade"`, `Resolve.DNSSECNegativeTrustAnchors = [ "nom.cx" ]`, plus upstream defaults | Alias of `services.resolved.settings`; use the native section and field names. |
+| `nixfleet.services.resolved.dnssec` | `"true"`, `"allow-downgrade"` or `"false"`, NixOS 25.05 only | `"allow-downgrade"` | Alias of the older `services.resolved.dnssec` option; values are strings. |
+| `nixfleet.services.resolved.extraConfig` | Lines of text, NixOS 25.05 only | `DNSSECNegativeTrustAnchors=nom.cx` | Native extra resolver configuration; supplies the global DNSSEC exception on the Pis. |
+
+The resolved module selects the option interface from the host's pinned Nixpkgs release, independently of `system.stateVersion`. It preserves upstream names rather than inventing a renamed DNSSEC option. On the Wyse hosts, override `nixfleet.services.resolved.settings.Resolve.DNSSEC`; on the pinned Pis, override `nixfleet.services.resolved.dnssec`. Other native service options remain accessible through `services.openssh`, `services.locate` and `services.resolved` without additional aliases. Host-specific SSH authorized keys, serial getty settings and per-link DNS policies remain in their host files.
+
+Q1RS contains commented examples; each can be enabled independently:
+
+```nix
+nixfleet.services.openssh.settings.X11Forwarding = false;
+nixfleet.services.openssh.settings.PermitRootLogin = "no";
+nixfleet.services.locate.enable = false;
+nixfleet.services.resolved.settings.Resolve.DNSSEC = "no";
+```
+
+All three services remain enabled unless overridden. The `nom.cx` exception is now global on all four hosts, replacing the former per-link Q1RS setting; other domains keep their DNSSEC policy. See [network profiles and firewall policy](network.md) for ownership, host overrides and the older release's text configuration. Inspect effective values with `just config wy-q1rs nixfleet.services.openssh` or `just config raspi-u5mi nixfleet.services.resolved`.
 
 ## Atuin
 
@@ -135,4 +168,4 @@ just config wy-elo2 nixfleet.services.atuin
 
 These commands show evaluated values, including host overrides and upstream contributions. For example, sudo `extraConfig` includes native sudoers fragments as well as our timeout. Packages appear as store paths in JSON.
 
-`mainUser`, `system`, `hostModule` and `nixpkgs` are `mkHost` function parameters rather than `nixfleet.*` options. Native settings such as `networking.firewall.allowedTCPPorts`, `services.comin.retention` and `programs.atuin.daemon.logLevel` keep their upstream names. The fleet namespace is a selected interface, not a replacement for every NixOS option.
+`hostname`, `mainUser`, `system` and `nixpkgs` are `mkHost` function parameters rather than `nixfleet.*` options. `hostname` supplies the native `networking.hostName` and selects `hosts/<hostname>/default.nix`. Native settings such as `networking.firewall.allowedTCPPorts`, `services.comin.retention` and `programs.atuin.daemon.logLevel` keep their upstream names. The fleet namespace is a selected interface, not a replacement for every NixOS option.

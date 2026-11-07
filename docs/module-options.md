@@ -12,8 +12,13 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | `modules/common/i18n.nix` | `nixfleet.common.i18n.defaultLocale` |
 | `modules/common/console.nix` | `nixfleet.common.console.font`, `.keyMap`, `.useXkbConfig` |
 | `modules/common/nix.nix` | `nixfleet.common.nix.gc.automatic`, `.dates`, `.persistent`, `.options` |
+| `modules/common/network.nix` | `nixfleet.common.network.domain`, `.useDHCP`, `.useNetworkd`, `.dhcpcd.enable` |
+| `modules/common/firewall.nix` | `nixfleet.common.firewall.enable`, `.nftables.enable`, `.allowedTCPPorts`, `.allowedUDPPorts` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/collectd.nix` | `nixfleet.services.collectd.enable`, `.buildMinimalPackage`, `.extraConfig`, `.plugins` |
+| `modules/services/openssh.nix` | `nixfleet.services.openssh.enable`, `.settings.*` |
+| `modules/services/locate.nix` | `nixfleet.services.locate.enable` |
+| `modules/services/resolved.nix` | `nixfleet.services.resolved.enable`, `.settings.*` on 26.05 or `.dnssec` and `.extraConfig` on 25.05 |
 | `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
 | `modules/services/comin-reboot.nix` | `nixfleet.services.comin.reboot.enable`, `nixfleet.services.comin.reboot.at` |
 
@@ -53,11 +58,11 @@ nixfleet.common.console.keyMap = "us";
 
 The sudoers text in `nixfleet.common.sudo.extraConfig` is additive instead: NixOS also contributes native sudoers fragments, so a low-priority default string would be discarded by those normal definitions. Our existing timeout fragment uses `lib.mkBefore` to preserve its content and ordering. Host additions to `extraConfig` merge as lines; deliberately replacing all sudoers fragments requires the normal NixOS override mechanisms and also affects upstream contributions.
 
-The `mainUser`, `system`, `hostModule` and `nixpkgs` arguments of `mkHost` are function parameters. They are not NixOS options and do not belong under `nixfleet.*`.
+The `hostname`, `mainUser`, `system` and `nixpkgs` arguments of `mkHost` are function parameters. They are not NixOS options and do not belong under `nixfleet.*`. `hostname` selects `hosts/<hostname>/default.nix` and supplies `networking.hostName` centrally; the host output name must match it. The host list remains explicit.
 
 ## Native options and aliases
 
-Modules implement fleet policy by assigning native NixOS options such as `users.users`, `services.comin`, `systemd.services` and `networking.firewall`. These upstream names stay unchanged. The comin package selection also stays centrally in the flake as `services.comin.package`.
+Modules implement fleet policy by assigning native NixOS options such as `users.users`, `services.comin`, `systemd.services` and `networking.firewall`. These upstream names stay unchanged. The shared comin module selects `services.comin.package` from `inputs.comin` for the host platform. The shared network module sets `networking.hostName` from the `hostname` module argument. The flake passes these dependencies through `specialArgs` and assembles the modules.
 
 For an upstream setting that we explicitly expose through the fleet interface, prefer a native `lib.mkAliasOptionModule` instead of recreating its type, defaults and validation. `nixfleet.services.comin.deployConfirmer` aliases the entire upstream `services.comin.deployConfirmer` option. It supports both `mode` and `autoconfirm_duration` with the original comin types and merge behavior:
 
@@ -75,6 +80,10 @@ For text options, ordering needs special care: a lines alias processes `mkBefore
 The shared fleet module supplies `manual` as an overridable default. Q1RS selects `without`. An alias exposes the same setting under two paths; it does not create independent values. Avoid assigning both paths for the same setting, since conflicting definitions remain conflicts under the normal NixOS merge rules.
 
 Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are deliberate parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.
+
+The OpenSSH module deliberately exposes the complete native `settings` subtree and supplies defaults only for `X11Forwarding` and `PermitRootLogin`. The resolved module likewise exposes the native `settings` subtree on 26.05, where it defaults `Resolve.DNSSEC` and the global `nom.cx` exception; on the pinned 25.05 hosts it exposes native `dnssec` and `extraConfig` fields instead. Service options outside these selected controls retain their original native paths. See the [service option reference](options.md#openssh-locate-and-resolved).
+
+Network profiles under `modules/network/` have no separate options or selection mechanism: each host imports `standard.nix` or `raspberry.nix` explicitly. Profile overrides use native interface options. Firewall fleet port lists are real options so replacing the fleet defaults does not discard service-managed openings at the native firewall path. See [network profiles and firewall policy](network.md).
 
 The shared Atuin interface is another deliberate exception: NixOS 25.05 has no native `programs.atuin` options to alias. `modules/services/atuin.nix` defines the same fleet fields for both releases and encapsulates the version-dependent implementation. It keeps upstream field names and forwards them to `programs.atuin` from Nixpkgs 26.05 onward. See [Atuin configuration](atuin.md).
 

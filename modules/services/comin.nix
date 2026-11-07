@@ -1,7 +1,8 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 {
   imports = [
+    inputs.comin.nixosModules.comin
     ./comin-reboot.nix
     # mkAliasOptionModule returns a module, so it belongs in imports.
     # The first list names our public alias; the second names the upstream target.
@@ -28,6 +29,7 @@
 
   services.comin = {
     enable = true;
+    package = inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.comin;
     hostname = config.networking.hostName;
 
     remotes = [
@@ -64,6 +66,7 @@
     };
   };
 
+  # Comin owns deployments; keep the independent NixOS upgrade timer disabled.
   system.autoUpgrade.enable = false;
 
   systemd.services.comin-ssh-key = {
