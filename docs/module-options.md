@@ -65,6 +65,8 @@ nixfleet.services.comin.deployConfirmer = {
 
 Aliases expose selected upstream settings through `nixfleet.*`; they do not hide or prohibit direct use of the original `services.comin.*` options. Preserve the upstream option names beneath the fleet namespace rather than inventing alternative names for the same settings.
 
+For text options, ordering needs special care: a lines alias processes `mkBefore` and `mkAfter` while merging its own definitions, then forwards the merged value without those ordering annotations. Override priorities such as `mkDefault` are preserved, but ordering relative to definitions at the native path is not. Assign order-sensitive fragments directly at the native path. The collectd module does this for its FQDN override, which must follow the native short hostname; see [collectd configuration](collectd.md).
+
 The shared fleet module supplies `manual` as an overridable default. Q1RS selects `without`. An alias exposes the same setting under two paths; it does not create independent values. Avoid assigning both paths for the same setting, since conflicting definitions remain conflicts under the normal NixOS merge rules.
 
 Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are deliberate parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.

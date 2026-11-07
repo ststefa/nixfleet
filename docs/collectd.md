@@ -6,7 +6,7 @@
 
 The module aliases the native options `enable`, `buildMinimalPackage`, `extraConfig` and `plugins` under `nixfleet.services.collectd`. The names, types and merge rules remain those of `services.collectd`. Enabling the service and building the minimal package are overridable defaults. Individual plugin configuration strings are also defaults, so hosts can add or override plugins normally.
 
-The default plugins are `cpu`, `cpufreq`, `df`, `disk`, `interface`, `irq`, `load`, `memory`, `sensors` and `write_prometheus`. The minimal build compiles only the configured plugins plus the native module's syslog plugin, preserving the existing avoidance of unnecessary optional dependencies. `extraConfig` remains additive and uses `lib.mkAfter`, since the native collectd module emits its own configuration first. This preserves the FQDN override after the native short hostname.
+The default plugins are `cpu`, `cpufreq`, `df`, `disk`, `interface`, `irq`, `load`, `memory`, `sensors` and `write_prometheus`. The minimal build compiles only the configured plugins plus the native module's syslog plugin, preserving the existing avoidance of unnecessary optional dependencies. The interval and FQDN fragment is assigned directly to `services.collectd.extraConfig` with `lib.mkAfter`. A lines alias processes ordering before forwarding its merged text, so placing `mkAfter` at the alias would lose its ordering relative to native fragments. The native assignment preserves the FQDN override after the native short hostname. Host additions remain additive; use the native option when their position relative to native fragments matters.
 
 To disable collectd on a host:
 
