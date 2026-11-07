@@ -9,6 +9,7 @@
 
   nixfleet.common.sudo = {
     enable = lib.mkDefault true;
+    # Should really be true, but you can't beat convenience
     wheelNeedsPassword = lib.mkDefault false;
     # Keep this additive: other NixOS modules also contribute sudoers lines.
     extraConfig = lib.mkBefore ''
