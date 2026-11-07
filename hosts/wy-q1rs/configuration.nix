@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, unstable, ... }:
 
 {
   imports = [
@@ -222,6 +222,8 @@
   environment.sessionVariables.ATUIN_CONFIG_DIR = "/etc/atuin";
 
   programs.atuin = {
+    # Keep the OS on stable while using the existing newer Atuin pin.
+    package = unstable.atuin;
     enable = true;
     enableBashIntegration = true;
     flags = [

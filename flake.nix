@@ -21,6 +21,9 @@
   outputs = { nixpkgs, nixpkgs-pi, nixpkgs-unstable, disko, comin, ... }: {
     nixosConfigurations = {
       wy-q1rs = nixpkgs.lib.nixosSystem {
+        specialArgs = {
+          unstable = nixpkgs-unstable.legacyPackages.x86_64-linux;
+        };
         modules = [
           disko.nixosModules.disko
           comin.nixosModules.comin

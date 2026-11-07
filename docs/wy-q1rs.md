@@ -19,6 +19,9 @@ The repository configuration now adopts Elo2's server settings:
 - Elo2's system packages, collectd plugins and Prometheus endpoint on TCP 9103,
   locate, and SSH X11 forwarding.
 - Native NixOS Atuin configuration, Bash integration and the existing sync endpoint.
+  Atuin is selected from the existing pinned unstable input (18.24.2), while the
+  rest of the host remains on stable. The module uses that same package for Bash
+  integration and the daemon.
 - Garbage collection at 04:00. The subsequent comin configuration replaces the
   standalone generation-pruning timer with comin's deployment retention.
 - Ten GRUB boot menu generations.
