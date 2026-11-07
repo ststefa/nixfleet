@@ -1,5 +1,13 @@
 # Module layout and option names
 
+<!-- TOC -->
+
+- [Host configuration](#host-configuration)
+- [Native options and aliases](#native-options-and-aliases)
+- [Where the convention stops](#where-the-convention-stops)
+
+<!-- /TOC -->
+
 For the complete list of currently available options, types, defaults and examples, see the [Nixfleet option reference](options.md). This document explains the naming and alias conventions.
 
 Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The path describes which fleet module owns the option. It is a naming convention for our configuration interface, not automatic discovery or inheritance based on filesystem paths.
@@ -26,7 +34,7 @@ Modules that extend an existing service share its namespace. The `comin-reboot.n
 
 A module that owns one value can expose that value directly, as with `nixfleet.common.timeZone`; an extra `.value` level would add no meaning. The common sudo, locale and console modules alias only the listed upstream options, not their entire upstream namespaces. Other native options remain available through `security.sudo`, `i18n` and `console`.
 
-`modules/common/boot.nix` supplies native `boot.loader.*` defaults without adding fleet options. Firmware-specific host overrides use those native names directly. The common UEFI policy works across the current Pi and x86_64 hosts; see [boot configuration](boot.md).
+`modules/boot/common.nix` supplies shared systemd-boot defaults without adding fleet options and is imported by both boot profiles. Each host imports `modules/boot/standard.nix` or `modules/boot/raspberry.nix` through its `boot.nix`, independently of its network profile. Profile and host overrides use native `boot.*` options. Kernel parameters and initrd lists remain additive; see [boot profiles](boot.md).
 
 `modules/common/nix.nix` enables `nix-command` and `flakes` as an additive native list. Hosts can add experimental features through `nix.settings.experimental-features`. Its four GC aliases expose native field names under `nixfleet.common.nix.gc`: automatic GC is enabled daily at 04:00, with persistence and `--delete-older-than 7d`. All four values are overridable defaults. Persistence catches up missed runs of an enabled GC timer and does not enable GC by itself. The [example host](../hosts/example/README.md) contains commented examples. No aliases are created for the rest of the native `nix.*` namespace.
 

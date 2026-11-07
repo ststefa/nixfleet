@@ -6,8 +6,8 @@
 
 {
   imports =
-    [ # Include the results of the hardware scan.
-      ./hardware-configuration.nix
+    [ # Boot imports the profile and the hardware scan.
+      ./boot.nix
       ./network.nix
       ../../modules/common/packages.nix
       ./filesystems.nix

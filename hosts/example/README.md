@@ -8,11 +8,12 @@ The defaults come from the modules assembled by `mkHost`. Commented assignments 
 | --- | --- |
 | `default.nix` | Host entry point, confirmation and reboot examples |
 | `configuration.nix` | Common settings, packages, primary user, GC and service overrides |
+| `boot.nix` | Boot profile and hardware imports, kernel, loader and serial-console examples |
 | `network.nix` | Network profile selection, static addressing and Pi alternatives |
 | `firewall.nix` | Backend selection and additive or replacement port policies |
 | `hardware-configuration.nix` | Placeholder to replace with the target's real hardware and filesystem configuration |
 
-To create a real host, copy this directory to `hosts/<hostname>`, replace the hardware file, choose exactly one network profile and adjust the interface names and addresses. The `192.0.2.0/24` addresses and `example.net` names are documentation placeholders. Replace the example SSH public key if using that assignment. The shared user module already supplies the fleet administrator key. Additional user groups and keys merge with that shared definition.
+To create a real host, copy this directory to `hosts/<hostname>`, replace the hardware file, choose exactly one boot profile and one network profile, and adjust the interface names and addresses. Boot and network profile selection are independent. The `192.0.2.0/24` addresses and `example.net` names are documentation placeholders. Replace the example SSH public key if using that assignment. The shared user module already supplies the fleet administrator key. Additional user groups and keys merge with that shared definition.
 
 Register the new host explicitly in `flake.nix`:
 
@@ -24,7 +25,7 @@ my-host = mkHost {
 };
 ```
 
-For a Pi, use `system = "aarch64-linux"`, select `nixpkgs = nixpkgs-pi`, replace the network profile import with `raspberry.nix` and supply its real boot/kernel/firmware configuration. A Raspberry network profile alone does not configure Raspberry Pi hardware. Set `system.stateVersion` for the initial installation; the pinned 25.05 setup needs its matching state version. Do not increase it during routine upgrades.
+For the existing Pi UEFI/ACPI setup, use `system = "aarch64-linux"`, select `nixpkgs = nixpkgs-pi` and select the respective `raspberry.nix` imports in both `boot.nix` and `network.nix`. The boot profile preserves the shared pinned kernel and boot defaults; supply the machine's real hardware configuration, firmware setup and any device-specific quirks. A Raspberry network profile alone does not configure Raspberry Pi hardware. Set `system.stateVersion` for the initial installation; the pinned 25.05 setup needs its matching state version. Do not increase it during routine upgrades. See [boot profiles](../../docs/boot.md).
 
 Other upstream settings remain available through their native NixOS paths. For example, changing `services.openssh.ports` controls SSH's service-owned opening, while port 22 in the common firewall list remains separately configured. Opening a port does not enable the corresponding service. See the [option reference](../../docs/options.md), [network profiles](../../docs/network.md) and [reboot behavior](../../docs/reboots.md).
 

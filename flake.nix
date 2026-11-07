@@ -28,21 +28,20 @@
           unstable = nixpkgs-unstable.legacyPackages.${system};
         };
         modules = [
-          ./modules/common/boot.nix
           ./modules/common/nix.nix
           ./modules/common/network.nix
           ./modules/common/firewall.nix
-          ./modules/common/sudo.nix
           ./modules/common/timeZone.nix
           ./modules/common/i18n.nix
           ./modules/common/console.nix
           ./modules/common/users.nix
+          ./modules/common/sudo.nix
+          ./modules/services/resolved.nix
+          ./modules/services/openssh.nix
           ./modules/services/comin.nix
           ./modules/services/atuin.nix
           ./modules/services/collectd.nix
-          ./modules/services/openssh.nix
           ./modules/services/locate.nix
-          ./modules/services/resolved.nix
           (./hosts + "/${hostname}/default.nix")
         ];
       };

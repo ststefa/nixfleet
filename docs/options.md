@@ -1,5 +1,17 @@
 # Nixfleet option reference
 
+<!-- TOC -->
+
+- [Common settings](#common-settings)
+- [OpenSSH, locate and resolved](#openssh-locate-and-resolved)
+- [Atuin](#atuin)
+- [Collectd](#collectd)
+- [Comin deployment confirmation](#comin-deployment-confirmation)
+- [Comin reboots](#comin-reboots)
+- [Inspect effective values](#inspect-effective-values)
+
+<!-- /TOC -->
+
 This reference covers the public settings and aliased configuration subtrees below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. OpenSSH `settings` and resolved `settings` retain the complete native settings subtrees, including their upstream validation and defaults. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
 
 Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).

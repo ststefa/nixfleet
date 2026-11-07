@@ -1,5 +1,12 @@
 # Shared collectd configuration
 
+<!-- TOC -->
+
+- [Fleet options](#fleet-options)
+- [Systemd startup ordering](#systemd-startup-ordering)
+
+<!-- /TOC -->
+
 `mkHost` imports `modules/services/collectd.nix` for every host. It preserves the existing collectd plugin set, minimal package build, 30-second collection interval, FQDN hostname and Prometheus endpoint on TCP 9103. Host configurations no longer duplicate the collectd block or its systemd dependencies. The firewall opening for TCP 9103 is owned by this module and is present only while collectd is enabled.
 
 ## Fleet options

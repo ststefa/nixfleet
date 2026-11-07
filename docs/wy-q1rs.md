@@ -1,5 +1,17 @@
 # wy-q1rs
 
+<!-- TOC -->
+
+- [Configuration aligned with wy-elo2](#configuration-aligned-with-wy-elo2)
+- [Network profile](#network-profile)
+- [Firewall](#firewall)
+- [Host-specific boot and storage](#host-specific-boot-and-storage)
+- [Serial console](#serial-console)
+- [Source management](#source-management)
+- [Alignment validation](#alignment-validation)
+
+<!-- /TOC -->
+
 The Wyse 5070 was installed with NixOS 26.05 on the internal Samsung SSD. SSD boot, serial login, Ethernet and SSH were verified after installation, with no failed systemd units. The installed baseline was `26.05.20261031.fa13731`. Its UEFI entry is `NixOS-boot`.
 
 ## Configuration aligned with wy-elo2
@@ -42,11 +54,11 @@ The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mou
 
 Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root partition occupying the remaining space. There is no swap partition. The separate 29.1 GiB eMMC is not included. Rebuilding the NixOS configuration does not run Disko's formatting script; do not rerun that destructive script on the installed disk.
 
-`configuration.nix` imports `hardware-configuration.nix`, `disk-config.nix`, the host network and firewall modules, and the common package module. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` provides the directory entry point, imports Disko through the flake `inputs` and sets host-specific overrides. The flake imports the shared comin module for all hosts; that module imports the upstream module and owns its package selection through `inputs.comin`.
+`configuration.nix` imports `boot.nix`, `disk-config.nix`, the host network and firewall modules, and the common package module. `boot.nix` imports the standard profile and `hardware-configuration.nix`. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` provides the directory entry point, imports Disko through the flake `inputs` and sets host-specific overrides. The flake imports the shared comin module for all hosts; that module imports the upstream module and owns its package selection through `inputs.comin`.
 
 ## Serial console
 
-The repository migration to systemd-boot removes GRUB's serial configuration and retains the custom `serial-getty@ttyS0` service. The two kernel parameters configure separate outputs:
+The repository migration to systemd-boot removes GRUB's serial configuration and retains the custom `serial-getty@ttyS0` service. The service and serial kernel parameters now live together in host `boot.nix`, which imports the standard boot profile. The two kernel parameters configure separate outputs:
 
 - `console=tty0`: local display.
 - `console=ttyS0,115200n8`: serial console, placed last to select `/dev/console`.

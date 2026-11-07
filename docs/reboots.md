@@ -1,5 +1,14 @@
 # Automatic reboots after comin deployments
 
+<!-- TOC -->
+
+- [Immediate reboot default](#immediate-reboot-default)
+- [Reboot at a configured time](#reboot-at-a-configured-time)
+- [Disable or inspect](#disable-or-inspect)
+- [Local checks](#local-checks)
+
+<!-- /TOC -->
+
 All hosts created by `mkHost` use the shared `modules/services/comin-reboot.nix` module. The default is an immediate reboot when a successful deployment requires one. Configure a calendar time in a host's `default.nix` or `configuration.nix` to defer the check instead. Deployment confirmation and reboot timing are independent: a manually confirmed deployment can also trigger an automatic reboot.
 
 ## Immediate reboot (default)

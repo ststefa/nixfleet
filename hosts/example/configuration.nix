@@ -2,7 +2,7 @@
 
 {
   imports = [
-    ./hardware-configuration.nix
+    ./boot.nix
     ./network.nix
     ./firewall.nix
     ../../modules/common/packages.nix
@@ -10,13 +10,6 @@
 
   # Select the installation's initial state version, then keep it on upgrades.
   system.stateVersion = "26.05";
-
-  # Native boot options override the shared systemd-boot defaults.
-  # boot.loader.systemd-boot.configurationLimit = 20;
-  # boot.loader.timeout = 10;
-  # boot.loader.efi.canTouchEfiVariables = false;
-  # Serial kernel output does not enable a serial bootloader menu.
-  # boot.kernelParams = [ "console=tty0" "console=ttyS0,115200n8" ];
 
   # Locale, console and sudo defaults can be changed individually.
   # nixfleet.common.timeZone = "UTC";

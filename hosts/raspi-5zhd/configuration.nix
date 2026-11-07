@@ -6,46 +6,12 @@
 
 {
   imports =
-    [ # Include the results of the hardware scan.
-      ./hardware-configuration.nix
+    [ # Boot imports the profile and the hardware scan.
+      ./boot.nix
       ./network.nix
       ./firewall.nix
       ../../modules/common/packages.nix
     ];
-
-  boot = {
-    # https://nixos.wiki/wiki/NixOS_on_ARM/Raspberry_Pi_5
-    kernelPackages = pkgs.linuxPackages_rpi4;
-    # Attempt standard kernel
-    #kernelPackages = pkgs.linuxPackages;
-    #kernelPackages = pkgs.linuxPackages_latest;
-    # https://github.com/NixOS/nixpkgs/blob/master/pkgs/applications/networking/cluster/k3s/docs/CLUSTER_UPKEEP.md#raspberry-pi-not-working
-    kernelParams = [
-      "cgroup_enable=cpuset"
-      "cgroup_memory=1"
-      "cgroup_enable=memory"
-      "rootdelay=10" # suggested by ChatGPT
-      "usb-storage.quirks=152d:0578:u" # use safer ssd mode
-    ];
-    loader = {
-      timeout = 2;
-      # Preserve the working Raspberry Pi UEFI setup without NVRAM writes.
-      efi.canTouchEfiVariables = false;
-      # This is only in unstable as of 2027-10-08
-      #systemd-boot.bootCounting = {
-      #  enable = true;
-      #  tries = 1;
-      #};
-    };
-    # suggested by ChatGPT
-    initrd.availableKernelModules = [
-      "xhci_pci"     # USB 3 controller
-      "xhci_hcd"
-      "uas"          # USB Attached SCSI
-      "usb_storage"  # fallback
-      "sd_mod"       # SCSI disk
-    ];
-  };
 
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 

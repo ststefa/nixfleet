@@ -6,8 +6,8 @@
 
 {
   imports =
-    [ # Include the results of the hardware scan.
-      ./hardware-configuration.nix
+    [ # Boot imports the profile and the hardware scan.
+      ./boot.nix
       ./network.nix
       ./firewall.nix
       ../../modules/common/packages.nix
@@ -22,28 +22,6 @@
 #      "$out/lib/firmware/brcm/brcmfmac43455-sdio.Raspberry Pi Foundation-Raspberry Pi 5 Model B.txt"
 #  '')
 #];
-
-  boot = {
-    # https://nixos.wiki/wiki/NixOS_on_ARM/Raspberry_Pi_5
-    kernelPackages = pkgs.linuxPackages_rpi4;
-    # Use mainline kernel
-    #kernelPackages = pkgs.linuxPackages;
-    # https://github.com/NixOS/nixpkgs/blob/master/pkgs/applications/networking/cluster/k3s/docs/CLUSTER_UPKEEP.md#raspberry-pi-not-working
-    kernelParams = [ "cgroup_enable=cpuset" "cgroup_memory=1" "cgroup_enable=memory" ];
-    loader = {
-      # Preserve the working Raspberry Pi UEFI setup without NVRAM writes.
-      efi.canTouchEfiVariables = false;
-      systemd-boot.configurationLimit = 20;
-      timeout = 2;
-    };
-    initrd.availableKernelModules = [
-      "xhci_pci"
-      "xhci_hcd"
-      "uas"
-      "usb_storage"
-      "sd_mod"
-    ];
-  };
 
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 

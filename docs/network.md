@@ -1,5 +1,14 @@
 # Network profiles and firewall policy
 
+<!-- TOC -->
+
+- [Shared base and profiles](#shared-base-and-profiles)
+- [DNSSEC and nom.cx](#dnssec-and-nomcx)
+- [Firewall ownership](#firewall-ownership)
+- [Validation](#validation)
+
+<!-- /TOC -->
+
 `mkHost` imports `modules/common/network.nix` and `modules/common/firewall.nix` for all hosts. Each host explicitly imports its own `network.nix`, which selects a native NixOS profile module. There is no class dispatcher or inheritance framework. NixOS merges the profile defaults and host overrides normally.
 
 ```text

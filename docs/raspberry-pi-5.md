@@ -1,6 +1,6 @@
 # Raspberry Pi baseline
 
-Both hosts reported NixOS 25.05 at revision `ac62194c3917d5f474c1a844b6fd6da2db95077d` and running kernel `6.6.51`. The source configurations select `pkgs.linuxPackages_rpi4` and systemd-boot, with EFI variable writes disabled. Preserve this working boot arrangement during the flake migration.
+Both hosts reported NixOS 25.05 at revision `ac62194c3917d5f474c1a844b6fd6da2db95077d` and running kernel `6.6.51`. Their host `boot.nix` files import `modules/boot/raspberry.nix`, selecting `pkgs.linuxPackages_rpi4` and systemd-boot with EFI variable writes disabled. The shared profile also preserves the cgroup arguments, two-second timeout and additional initrd modules; U5MI's generation limit and 5ZHD's SSD quirks remain local. See [boot profiles](boot.md). Preserve this working boot arrangement during the flake migration.
 
 | Setting | raspi-u5mi | raspi-5zhd |
 | --- | --- | --- |
