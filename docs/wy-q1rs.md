@@ -27,6 +27,10 @@ The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot, s
 
 Unlike Elo2, Q1RS keeps channel-based automatic upgrades and automatic upgrade reboots disabled, because deployments will use comin and locked flake inputs. The repository now prepares comin with automatic per-host key generation and automatic deployment confirmation selected in `hosts/wy-q1rs/default.nix`; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
 
+## Firewall
+
+Q1RS enables `networking.nftables.enable` to use the native nftables backend for the NixOS firewall. Existing `networking.firewall` port declarations remain in effect, including service-managed port openings. After activation, inspect the generated rules with `sudo nft list ruleset`.
+
 ## Host-specific boot and storage
 
 The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mount layout are not copied. The 119.2 GiB Samsung SSD is addressed as:

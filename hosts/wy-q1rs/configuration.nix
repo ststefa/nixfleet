@@ -37,6 +37,8 @@
   networking.useDHCP = false;
   networking.dhcpcd.enable = false;
 
+  networking.nftables.enable = true;
+
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [
