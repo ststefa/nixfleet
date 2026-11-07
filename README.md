@@ -38,6 +38,8 @@ Automatic reboots after successful comin deployments are enabled by default. Hos
 
 Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example `nixfleet.common.packages.exclude` and `nixfleet.services.comin.deployConfirmer.mode`. Native NixOS option names remain unchanged. See the [complete option reference](docs/options.md) for types, defaults and examples, and [module and option naming](docs/module-options.md) for aliases, ownership and exceptions.
 
+`modules/services/collectd.nix` centralizes monitoring, its TCP 9103 firewall opening and both the `Requires` and `After` dependencies on `network-online.target`. Hosts can override the exposed native settings through `nixfleet.services.collectd.*`. See [collectd and startup ordering](docs/collectd.md).
+
 ## Common host defaults
 
 `mkHost` imports the following small modules for every host. Their values preserve the existing configuration. Scalar settings use `lib.mkDefault`, so host files can override them through the listed fleet options; the existing sudoers timeout is an additive text fragment so upstream sudoers contributions remain intact.

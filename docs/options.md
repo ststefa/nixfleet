@@ -1,6 +1,6 @@
 # Nixfleet option reference
 
-This reference covers all 18 currently declared public settings below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` tree are configuration data, not separately declared NixOS options. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
+This reference covers all 22 currently declared public settings below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
 
 Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).
 
@@ -64,6 +64,17 @@ The module encapsulates the release difference: before Nixpkgs 26.05 it generate
 Shared settings include the sync endpoint `http://blubox.heldenzeit.net:8888`, automatic sync, host filtering, compact display, sync records and keyboard preferences. On the Pis the existing sync frequency is `"0"`, daemon autostart is enabled and the daemon sync interval is 30 seconds. On the Wyse hosts the frequency is `"1m"`, the daemon uses a systemd user socket with a 60-second interval, and daemon-fuzzy search retains its existing score multipliers. The complete settings are in [modules/services/atuin.nix](../modules/services/atuin.nix).
 
 `settings` is an open TOML tree. Atuin determines which keys it understands; Nix does not validate every key against Atuin's configuration schema. It is therefore not possible to list every potential nested key as a finite set of fleet options here. The current defaults and release-specific behavior, including the Pi's preserved stable-package Bash hook and `ATUIN_CONFIG_DIR=/etc/atuin`, are documented in [Atuin configuration](atuin.md).
+
+## Collectd
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.services.collectd.enable` | Boolean | `true` | Enable collectd, its network-online dependencies and the TCP 9103 firewall opening. |
+| `nixfleet.services.collectd.buildMinimalPackage` | Boolean | `true` | Build only the configured plugins plus native syslog support. |
+| `nixfleet.services.collectd.extraConfig` | Lines of text | Additive `Interval 30` and the host's FQDN, ordered with `lib.mkAfter` | Add collectd configuration to the native generated content. |
+| `nixfleet.services.collectd.plugins` | Attribute set of text fragments | Existing ten-plugin monitoring set | Add or override plugin configurations; each shared plugin fragment is a default. |
+
+These four fields alias `services.collectd` options. The effective `extraConfig` includes the native generated configuration, not just our appended fragment. The plugin map is open-ended; plugin names and contents are interpreted by collectd. Removing a shared plugin requires deliberately replacing the plugin map using native NixOS override rules, rather than assigning an empty additive map. The Prometheus plugin's default port is 9103; if changing it through its plugin text, adjust the firewall configuration as well. See [collectd configuration and systemd ordering](collectd.md).
 
 ## Comin deployment confirmation
 

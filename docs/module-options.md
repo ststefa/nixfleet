@@ -12,6 +12,7 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | `modules/common/i18n.nix` | `nixfleet.common.i18n.defaultLocale` |
 | `modules/common/console.nix` | `nixfleet.common.console.font`, `.keyMap`, `.useXkbConfig` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
+| `modules/services/collectd.nix` | `nixfleet.services.collectd.enable`, `.buildMinimalPackage`, `.extraConfig`, `.plugins` |
 | `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
 | `modules/services/comin-reboot.nix` | `nixfleet.services.comin.reboot.enable`, `nixfleet.services.comin.reboot.at` |
 

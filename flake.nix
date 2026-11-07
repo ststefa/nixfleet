@@ -37,6 +37,7 @@
           comin.nixosModules.comin
           { services.comin.package = comin.packages.${system}.comin; }
           ./modules/services/atuin.nix
+          ./modules/services/collectd.nix
           hostModule
         ];
       };

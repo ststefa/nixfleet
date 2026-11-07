@@ -46,7 +46,6 @@
         22
         80
         443
-        9103 # collectd
       ];
   };
 
@@ -83,42 +82,6 @@
     ];
   };
 
-  services.collectd = {
-    enable = true;
-    #autoLoadPlugin = true; not required
-    buildMinimalPackage = true; # Required since 25.11 because it pulls varnish which is marked insecure
-    extraConfig = lib.mkAfter ''
-      Interval 30
-      Hostname "${config.networking.hostName}.${config.networking.domain}"
-      '';
-    plugins = {
-      cpu = ''
-        ReportByCpu false
-        ReportByState true
-        ValuesPercentage true
-        ReportNumCpu true'';
-      cpufreq = "";
-      df = ''
-        ReportByDevice true
-        ReportInodes true
-        ValuesAbsolute true
-        ValuesPercentage true'';
-      disk = "";
-      interface = ''
-        Interface "lo"
-        Interface "sit0"
-        IgnoreSelected true'';
-      irq = "";
-      load = "ReportRelative true";
-      memory = ''
-        ValuesAbsolute true
-        ValuesPercentage true'';
-      sensors = ''
-        SensorConfigFile "/etc/sensors3.conf"'';
-      write_prometheus = "Port 9103";
-    };
-  };
-
   services.locate = {
     enable = true;
   };
@@ -127,9 +90,6 @@
     enable = true;
     settings.Resolve.DNSSEC = "allow-downgrade";
   };
-
-  systemd.services.collectd.requires = ["network-online.target"]; # unnecessary, just to prevent nix eval warning
-  systemd.services.collectd.after = ["network-online.target"];
 
   # Keep the OS on stable while using the existing newer Atuin pin.
   nixfleet.services.atuin.package = unstable.atuin;
