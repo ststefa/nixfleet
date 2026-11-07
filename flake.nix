@@ -18,34 +18,70 @@
     };
   };
 
-  outputs = { nixpkgs, nixpkgs-pi, nixpkgs-unstable, disko, comin, ... }: {
-    nixosConfigurations = {
-      wy-q1rs = nixpkgs.lib.nixosSystem {
+  outputs = inputs@{ nixpkgs-pi, nixpkgs-unstable, comin, ... }:
+  let
+    mkHost = { system, hostModule, mainUser, nixpkgs ? inputs.nixpkgs }:
+      nixpkgs.lib.nixosSystem {
+        inherit system;
         specialArgs = {
-          unstable = nixpkgs-unstable.legacyPackages.x86_64-linux;
+          inherit inputs mainUser;
+          unstable = nixpkgs-unstable.legacyPackages.${system};
         };
         modules = [
-          disko.nixosModules.disko
+          ./modules/common/users.nix
+          ./modules/services/comin.nix
           comin.nixosModules.comin
-          { services.comin.package = comin.packages.x86_64-linux.comin; }
-          ./hosts/wy-q1rs
+          { services.comin.package = comin.packages.${system}.comin; }
+          hostModule
         ];
       };
+  in {
+    checks = inputs.nixpkgs.lib.genAttrs [
+      "aarch64-darwin"
+      "x86_64-darwin"
+      "aarch64-linux"
+      "x86_64-linux"
+    ] (system:
+      let
+        pkgs = inputs.nixpkgs.legacyPackages.${system};
+      in {
+        comin-reboot = pkgs.runCommand "nixfleet-comin-reboot-tests" {
+          nativeBuildInputs = [ pkgs.bash pkgs.python3 pkgs.jq pkgs.shellcheck ];
+        } ''
+          cp -R ${./tests} tests
+          mkdir -p modules/services
+          cp ${./modules/services/comin-reboot.sh} modules/services/comin-reboot.sh
+          shellcheck modules/services/comin-reboot.sh
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+          touch "$out"
+        '';
+      });
 
-      raspi-u5mi = nixpkgs-pi.lib.nixosSystem {
-        system = "aarch64-linux";
-        specialArgs = {
-          unstable = nixpkgs-unstable.legacyPackages.aarch64-linux;
-        };
-        modules = [ ./hosts/raspi-u5mi ];
+    nixosConfigurations = {
+      wy-elo2 = mkHost {
+        system = "x86_64-linux";
+        mainUser = "2leo";
+        hostModule = ./hosts/wy-elo2;
       };
 
-      raspi-5zhd = nixpkgs-pi.lib.nixosSystem {
+      wy-q1rs = mkHost {
+        system = "x86_64-linux";
+        mainUser = "rsq1";
+        hostModule = ./hosts/wy-q1rs;
+      };
+
+      raspi-u5mi = mkHost {
         system = "aarch64-linux";
-        specialArgs = {
-          unstable = nixpkgs-unstable.legacyPackages.aarch64-linux;
-        };
-        modules = [ ./hosts/raspi-5zhd ];
+        mainUser = "miu5";
+        nixpkgs = nixpkgs-pi;
+        hostModule = ./hosts/raspi-u5mi;
+      };
+
+      raspi-5zhd = mkHost {
+        system = "aarch64-linux";
+        mainUser = "hd5z";
+        nixpkgs = nixpkgs-pi;
+        hostModule = ./hosts/raspi-5zhd;
       };
     };
   };

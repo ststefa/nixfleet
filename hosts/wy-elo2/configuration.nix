@@ -84,17 +84,6 @@
   # Enable touchpad support (enabled default in most desktopManager).
   # services.libinput.enable = true;
 
-  # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users."2leo" = {
-    isNormalUser = true;
-    group = "2leo";
-    extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICLanTloniTsL7Q6O4y6YKfdhYACjoEuQvANDaCdxRdp steinert@hudson.heldenzeit.net"
-    ];
-  };
-  users.groups."2leo" = { };
-
   # Enable the Flakes feature and the accompanying new nix command-line tool
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
@@ -235,66 +224,11 @@
 
   system.stateVersion = "26.05"; # Did you read the comment?
 
-  system.autoUpgrade = {
-    enable = true;
-    persistent = true;
-    allowReboot = true;
-    channel = "https://channels.nixos.org/nixos-26.05";
-  };
-  
   nix.gc = {
     automatic = true;
     persistent = true;
     dates = "04:00";
   };
 
-  systemd.services.prune-nixos-generations = {
-    description = "Prune old NixOS generations, keeping at least 5";
-
-    serviceConfig.Type = "oneshot";
-
-    script = ''
-      profile=/nix/var/nix/profiles/system
-      cutoff=$(${pkgs.coreutils}/bin/date -d "30 days ago" +%s)
-
-      mapfile -t generations < <(
-        ${pkgs.nix}/bin/nix-env \
-          --profile "$profile" \
-          --list-generations
-      )
-
-      count=''${#generations[@]}
-      deletions=()
-
-      for ((i = 0; i < count - 5; i++)); do
-        read -r generation day time rest <<< "''${generations[i]}"
-
-        # Never remove the current generation
-        if [[ "$rest" == *"(current)"* ]]; then
-          continue
-        fi
-
-        created=$(${pkgs.coreutils}/bin/date -d "$day $time" +%s)
-
-        if ((created < cutoff)); then
-          deletions+=("$generation")
-        fi
-      done
-
-      if ((''${#deletions[@]} > 0)); then
-        ${pkgs.nix}/bin/nix-env \
-          --profile "$profile" \
-          --delete-generations "''${deletions[@]}"
-      fi
-    '';
-  };
-
-  systemd.timers.prune-nixos-generations = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "03:30";
-      Persistent = true;
-    };
-  };
+  # comin manages system-generation retention.
 }
-

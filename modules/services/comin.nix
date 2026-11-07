@@ -1,6 +1,26 @@
 { config, lib, pkgs, ... }:
 
 {
+  imports = [
+    ./comin-reboot.nix
+    # mkAliasOptionModule returns a module, so it belongs in imports.
+    # The first list names our public alias; the second names the upstream target.
+    # Each list is an attribute path: [ "a" "b" ] means a.b.
+    # Alias the entire deployConfirmer submodule, including mode and
+    # autoconfirm_duration, and reuse its upstream type and merge rules.
+    # Definitions through the alias are forwarded with their priorities intact:
+    # the host's normal "without" overrides our mkDefault "manual" below.
+    # Both paths address the same setting, not two independent configurations.
+    # Prefer the nixfleet path in hosts; incompatible values at equal priority
+    # still cause the usual NixOS merge conflict if both paths are assigned.
+    (lib.mkAliasOptionModule
+      [ "nixfleet" "services" "comin" "deployConfirmer" ]
+      [ "services" "comin" "deployConfirmer" ])
+  ];
+
+  # Require confirmation unless a host explicitly enables automatic deployment.
+  nixfleet.services.comin.deployConfirmer.mode = lib.mkDefault "manual";
+
   programs.ssh.knownHosts."jo.nom.cx" = {
     hostNames = [ "jo.nom.cx" ];
     publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMh50PXcm92lXcxtX7HY0OEwk7r1TWkcNKrHDDH0r+Bn";
@@ -32,8 +52,6 @@
       }
     ];
 
-    # Require confirmation unless a host explicitly enables automatic deployment.
-    deployConfirmer.mode = lib.mkDefault "manual";
     retention = {
       deployment_boot_entry_capacity = 10;
       deployment_successful_capacity = 10;

@@ -8,7 +8,7 @@ The repository imports the existing configuration of `raspi-u5mi` and `raspi-5zh
 
 `wy-q1rs` is an additional `x86_64-linux` host installed with NixOS 26.05, GRUB, UEFI and a Disko-managed SSD layout. Its installed baseline has been verified. The host was aligned with `wy-elo2` for user accounts, networking, tools, Atuin, monitoring and system maintenance. Activation and reboot were verified; see [Wyse notes](docs/wy-q1rs.md).
 
-`hosts/wy-elo2` contains the traditional configuration as a reference and now imports the common package module. Elo2 is not yet included in the flake outputs; this repository change does not update its installed configuration.
+`wy-elo2` is also included through `mkHost`, using the existing NixOS 26.05 stable input, the shared package and user modules, and comin with manual deployment confirmation. Its eMMC root and boot filesystems, SSD bind mounts and systemd-boot configuration are retained. The repository configuration still requires an initial build, activation and deploy-key registration on Elo2.
 
 | Input | Revision | Purpose |
 | --- | --- | --- |
@@ -30,7 +30,25 @@ hosts/<hostname>/
 
 The Wyse entry point imports `configuration.nix`, which imports `hardware-configuration.nix` and `disk-config.nix`. Disko generates its filesystem definitions; the manually maintained hardware file retains the tested initrd modules and architecture.
 
-`modules/services/comin.nix` prepares pull-based deployment for Q1RS, including an automatic per-host SSH key bootstrap. Public-key registration in Forgejo is manual initially. Builds are automatic. Activations require confirmation by default; Q1RS explicitly enables automatic activation in its host configuration. Other shared modules, roles and CI will be added in later steps. There is no automatic module discovery or custom host framework.
+The flake's local `mkHost` function defines the common host configuration once: it imports the upstream comin module and shared comin configuration, enables the service, selects its architecture-specific package and passes `inputs` and the matching `unstable` package set through `specialArgs`. Each host declares its `system`, `hostModule`, `mainUser` and, when needed, a different `nixpkgs` input. Stable Nixpkgs is the default; both Pis explicitly select `nixpkgs-pi`. Q1RS's `default.nix` imports Disko and holds host-specific overrides.
+
+`modules/services/comin.nix` provides pull-based deployment for all four flake hosts, including an automatic per-host SSH key bootstrap. Public-key registration in Forgejo is manual initially. Builds are automatic. Activations require confirmation by default; Q1RS explicitly enables automatic activation in its host configuration. Other shared modules, roles and CI will be added in later steps. Hosts remain explicitly declared; `mkHost` is a local function around native `nixosSystem`, with no automatic module discovery or additional framework.
+
+Automatic reboots after successful comin deployments are enabled by default. Hosts can configure a calendar time with `nixfleet.services.comin.reboot.at`, or disable them with `nixfleet.services.comin.reboot.enable = false`. See [reboot configuration](docs/reboots.md) for timing, checks and operational commands.
+
+Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example `nixfleet.common.packages.exclude` and `nixfleet.services.comin.deployConfirmer.mode`. Native NixOS option names remain unchanged. See [module and option naming](docs/module-options.md) for aliases, ownership and exceptions.
+
+## Primary user
+
+`mkHost` requires a `mainUser` name and passes it through `specialArgs` to `modules/common/users.nix`. That shared module defines a normal user, a matching primary group, wheel membership and the existing administrator SSH public key. Host configurations no longer repeat those definitions. Existing names remain `2leo` on Elo2, `rsq1` on Q1RS, `miu5` on U5MI and `hd5z` on 5ZHD; home directories and sudo settings remain unchanged. Root's separate authorized key on Q1RS remains host-specific.
+
+```nix
+wy-q1rs = mkHost {
+  system = "x86_64-linux";
+  hostModule = ./hosts/wy-q1rs;
+  mainUser = "rsq1";
+};
+```
 
 ## Common system packages
 
@@ -45,20 +63,49 @@ environment.systemPackages = [ pkgs.hello ];
 Hosts can exclude individual packages from the common set:
 
 ```nix
-nixfleet.packages.exclude = [ pkgs.vim ];
+nixfleet.common.packages.exclude = [ pkgs.vim ];
 environment.systemPackages = [ pkgs.neovim ];
 ```
 
-Exclusions apply only to this common set. Packages added by other modules or NixOS defaults remain independent. A replacement can exclude the common package and add another version, for example `nixfleet.packages.exclude = [ pkgs.git ];` with `environment.systemPackages = [ unstable.git ];` when the host receives the `unstable` argument. No `mkForce` is needed.
+Exclusions apply only to this common set. Packages added by other modules or NixOS defaults remain independent. A replacement can exclude the common package and add another version, for example `nixfleet.common.packages.exclude = [ pkgs.git ];` with `environment.systemPackages = [ unstable.git ];` when the host receives the `unstable` argument. No `mkForce` is needed.
 
 Atuin remains an explicit unstable package on the Pis. On the Wyse hosts, `programs.atuin` supplies the package, including Q1RS's existing unstable override. Their shell integration and daemon settings remain unchanged. `mlocate` is now included everywhere as part of the union; the existing `services.locate` configuration still manages its own package and database job.
 
+## Checks
+
+Use the Justfile from the repository, or run `just` to list its commands:
+
+```sh
+just check
+just test
+just eval
+just config wy-q1rs services.comin
+```
+
+`config <hostname> <configtree>` shows the effective configuration below `config` as formatted JSON and requires local `jq`. `check` runs `nix flake check`, including the reboot tests and ShellCheck on the local platform. `test` reruns only that isolated check with `--rebuild` and prints its test log, even when a cached result exists. `eval` evaluates all supported platforms without building or running tests. Nix supplies the test dependencies from the pinned stable input. `just check` can reuse successful cached checks; `just test` deliberately reruns them. See [deployment validation](docs/deployment.md#validation-commands) and [reboot tests](docs/reboots.md#local-checks). Comin host builds and Git pushes do not run these checks automatically; no CI pipeline is configured.
+
+## Local emergency changes and unavailable Git
+
+Comin does not prevent local NixOS administration. Git remains the normal source of truth, but local builds and activations are supported as a deliberate emergency procedure when Git or the network is unavailable.
+
+Pause comin first and check that no deployment is still running:
+
+```sh
+sudo comin suspend
+sudo comin status
+```
+
+Use a separate copy of the existing checkout under `/var/lib/comin/repository` for emergency edits. Do not edit comin's managed checkout or assume an old `/etc/nixos` installation snapshot is current. Initially activate the local configuration with `nixos-rebuild test`; use `switch` only when it should also become the boot default. Offline builds require locally available flake inputs, sources and build dependencies. A retained, already built system generation can be activated without rebuilding or contacting Git.
+
+After recovery, carry the intended change into the central repository, review and push it, inspect any pending deployment, and resume comin. Fetching an unchanged Git commit does not necessarily undo a local activation. A deliberate redeployment may be needed. Normal `nixos-rebuild switch` and comin use different profiles, so avoid leaving both in routine use; old manual generations require separate cleanup.
+
+See the [emergency procedure](docs/deployment.md#local-emergency-changes-without-git) for copy, activation, rollback and return-to-GitOps commands. Pausing or stopping the agent is not a substitute for checking its state again after an agent restart or reboot.
+
 ## Preserved behavior
 
-Boot settings, filesystems, users, networking, existing package selections and service settings are preserved. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
+Boot settings, filesystems, users, networking and existing package selections are preserved. All flake hosts now use comin; channel-based automatic upgrades are disabled to avoid competing deployment mechanisms. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
 
-- `raspi-5zhd` still has automatic upgrades with reboot permission and automatic
-  garbage collection enabled; `raspi-u5mi` has both automatic mechanisms disabled.
+- `raspi-5zhd` retains automatic garbage collection; `raspi-u5mi` retains disabled automatic garbage collection. Both Pis use comin with manual deployment confirmation.
 - The system package uses unstable Atuin, while Bash integration explicitly uses
   Atuin from the NixOS 25.05 package set. This existing distinction is intentional
   for the initial import and should be reviewed separately.

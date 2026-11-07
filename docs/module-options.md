@@ -1,0 +1,61 @@
+# Module layout and option names
+
+Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The path describes which fleet module owns the option. It is a naming convention for our configuration interface, not automatic discovery or inheritance based on filesystem paths.
+
+| Module | Public fleet options |
+| --- | --- |
+| `modules/common/packages.nix` | `nixfleet.common.packages.exclude` |
+| `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
+| `modules/services/comin-reboot.nix` | `nixfleet.services.comin.reboot.enable`, `nixfleet.services.comin.reboot.at` |
+
+Modules that extend an existing service share its namespace. The `comin-reboot.nix` file therefore belongs under `services.comin.reboot`, even though the implementation is split into a separate file. Prefixes should remain stable when implementation files are reorganized; do not rename a public option solely because a file moved.
+
+## Host configuration
+
+Host files use the fleet interface for these controls:
+
+```nix
+nixfleet.common.packages.exclude = [ pkgs.age ];
+nixfleet.services.comin.deployConfirmer.mode = "without";
+nixfleet.services.comin.reboot.at = "*-*-* 04:00:00";
+```
+
+Additional packages and other native NixOS settings still use their normal upstream names:
+
+```nix
+environment.systemPackages = [ pkgs.neovim ];
+networking.nftables.enable = true;
+```
+
+The `mainUser`, `system`, `hostModule` and `nixpkgs` arguments of `mkHost` are function parameters. They are not NixOS options and do not belong under `nixfleet.*`.
+
+## Native options and aliases
+
+Modules implement fleet policy by assigning native NixOS options such as `users.users`, `services.comin`, `systemd.services` and `networking.firewall`. These upstream names stay unchanged. The comin package selection also stays centrally in the flake as `services.comin.package`.
+
+For an upstream setting that we explicitly expose through the fleet interface, prefer a native `lib.mkAliasOptionModule` instead of recreating its type, defaults and validation. `nixfleet.services.comin.deployConfirmer` aliases the entire upstream `services.comin.deployConfirmer` option. It supports both `mode` and `autoconfirm_duration` with the original comin types and merge behavior:
+
+```nix
+nixfleet.services.comin.deployConfirmer = {
+  mode = "auto";
+  autoconfirm_duration = 60;
+};
+```
+
+Aliases expose selected upstream settings through `nixfleet.*`; they do not hide or prohibit direct use of the original `services.comin.*` options. Preserve the upstream option names beneath the fleet namespace rather than inventing alternative names for the same settings.
+
+The shared fleet module supplies `manual` as an overridable default. Q1RS selects `without`. An alias exposes the same setting under two paths; it does not create independent values. Avoid assigning both paths for the same setting, since conflicting definitions remain conflicts under the normal NixOS merge rules.
+
+Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are deliberate parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.
+
+## Where the convention stops
+
+The scheme can be applied consistently to our own public options, but a complete one-to-one mapping between every option and a file would be misleading:
+
+- A role may configure several services, packages and firewall rules. Give it an option under `nixfleet.roles.<role>` if it needs one; its implementation still assigns the original upstream options.
+- A common module may configure users, SSH and sudo together. A single logical feature can own several native settings without renaming those settings.
+- Hardware modules and third-party modules already have their own option namespaces. Configure those directly unless a specific fleet policy needs an additional interface.
+- Multiple modules can contribute to one native option, such as a package list or firewall ports. That option has no single owning file in this repository.
+- A module may need no public options at all. `modules/common/users.nix` consumes `mainUser` from `mkHost`; inventing an extra option merely to match its filename would add no useful control.
+
+New fleet options should follow this convention. Native NixOS options, third-party option names and flake/function arguments remain available in their original form. This keeps host controls predictable without introducing a second copy of the NixOS API.

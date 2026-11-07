@@ -1,13 +1,13 @@
 { config, lib, pkgs, ... }:
 
 {
-  options.nixfleet.packages.exclude = lib.mkOption {
+  options.nixfleet.common.packages.exclude = lib.mkOption {
     type = lib.types.listOf lib.types.package;
     default = [ ];
     description = "Packages excluded from the common system package set.";
   };
 
-  config.environment.systemPackages = lib.subtractLists config.nixfleet.packages.exclude
+  config.environment.systemPackages = lib.subtractLists config.nixfleet.common.packages.exclude
     (with pkgs; [
       acl
       age

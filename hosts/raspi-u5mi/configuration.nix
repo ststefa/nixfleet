@@ -116,20 +116,6 @@
     useXkbConfig = false; # use xkb.options in tty.
   };
 
-  # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users.miu5 = {
-    isNormalUser = true;
-    group = "miu5";
-    extraGroups = [ "wheel" ]; # Enable ‘sudo’ for the user.
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICLanTloniTsL7Q6O4y6YKfdhYACjoEuQvANDaCdxRdp steinert@hudson.heldenzeit.net"
-    ];
-    #packages = with pkgs; [
-    #  tree
-    #];
-  };
-  users.groups.miu5 = { };
-
   # Enable the Flakes feature and the accompanying new nix command-line tool
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
@@ -343,13 +329,6 @@
 
   system.stateVersion = "25.05";
 
-  system.autoUpgrade = {
-    #enable = true;
-    enable = false;
-    persistent = true;
-    allowReboot = true;
-  };
-  
   nix.gc = {
     #automatic = true;
     automatic = false;

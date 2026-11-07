@@ -81,16 +81,6 @@
     useXkbConfig = false; # use xkb.options in tty.
   };
 
-  users.users."rsq1" = {
-    isNormalUser = true;
-    group = "rsq1";
-    extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICLanTloniTsL7Q6O4y6YKfdhYACjoEuQvANDaCdxRdp steinert@hudson.heldenzeit.net"
-    ];
-  };
-  users.groups."rsq1" = { };
-
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   services.openssh = {

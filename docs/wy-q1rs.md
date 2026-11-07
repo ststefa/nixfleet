@@ -25,7 +25,7 @@ The repository configuration now adopts Elo2's server settings:
 
 The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot, serial login and SSH access were verified. The `rsq1` account uses SSH keys; no password is supplied in Git. The existing mutable root password and root SSH key configuration are preserved.
 
-Unlike Elo2, Q1RS keeps channel-based automatic upgrades and automatic upgrade reboots disabled, because deployments will use comin and locked flake inputs. The repository now prepares comin with automatic per-host key generation and automatic deployment confirmation selected in `hosts/wy-q1rs/default.nix`; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
+Both Wyse hosts now disable channel-based automatic upgrades and automatic upgrade reboots in the repository configuration, because deployments use comin and locked flake inputs. Elo2 still requires its initial activation. The repository now prepares comin with automatic per-host key generation and automatic deployment confirmation selected in `hosts/wy-q1rs/default.nix`; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
 
 ## Firewall
 
@@ -41,7 +41,7 @@ The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mou
 
 Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root partition occupying the remaining space. There is no swap partition. The separate 29.1 GiB eMMC is not included. Rebuilding the NixOS configuration does not run Disko's formatting script; do not rerun that destructive script on the installed disk.
 
-`configuration.nix` imports `hardware-configuration.nix` and `disk-config.nix`. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` only provides the directory entry point used by the flake.
+`configuration.nix` imports `hardware-configuration.nix`, `disk-config.nix` and the common package module. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` provides the directory entry point, imports Disko through the flake `inputs` and sets host-specific overrides. The upstream comin module, the shared comin configuration and its package selection are provided centrally by the flake for all hosts.
 
 ## Serial console
 
@@ -56,7 +56,7 @@ GRUB's settings apply to the boot menu, the kernel parameters to kernel output, 
 
 The Mac checkout is the editing location. The repository under `/etc/nixos` on the host is the installation snapshot until the GitOps transition is complete. The alignment does not update or activate that snapshot, publish Git changes, or modify the other hosts.
 
-Q1RS intentionally keeps its existing stable lock revision during this alignment. Elo2 was installed through channels and can have a different Nixpkgs revision even when both report release 26.05. Matching settings does not imply identical package versions.
+Q1RS intentionally keeps its existing stable lock revision during this alignment. Elo2 was installed through channels and its running system can have a different Nixpkgs revision even when both report release 26.05. Its new flake output uses the same pinned stable input as Q1RS; the initial Elo2 activation has not yet been verified.
 
 ## Alignment validation
 
