@@ -149,72 +149,8 @@
   systemd.services.collectd.requires = ["network-online.target"]; # unnecessary, just to prevent nix eval warning
   systemd.services.collectd.after = ["network-online.target"];
 
-  environment.sessionVariables.ATUIN_CONFIG_DIR = "/etc/atuin";
-
-  programs.atuin = {
-    # Keep the OS on stable while using the existing newer Atuin pin.
-    package = unstable.atuin;
-    enable = true;
-    enableBashIntegration = true;
-    flags = [
-      "--disable-up-arrow"
-    ];
-    settings = {
-      # Updates and synchronization
-      update_check = false;
-      sync_address = "http://blubox.heldenzeit.net:8888";
-      auto_sync = true;
-      sync_frequency = "1m";
-      # Search behavior
-      filter_mode = "host";
-      style = "compact";
-      enter_accept = true;
-      search_mode = "daemon-fuzzy";
-      search = {
-        frequency_score_multiplier = 1.0;
-        recency_score_multiplier = 2.0;
-        frecency_score_multiplier = 1.0;
-      };
-      # Interface
-      show_help = false;
-      show_tabs = false;
-      prefers_reduced_motion = true;
-      # Keyboard behavior
-      keys = {
-        scroll_exits = false;
-        exit_past_line_start = false;
-        accept_past_line_end = false;
-      };
-      # Sync v2
-      sync.records = true;
-      # Daemon
-      daemon = {
-        enabled = true;
-        autostart = false;
-        systemd_socket = true;
-        sync_frequency = 60;
-      };
-      # Search filters
-      search.filters = [
-        "global"
-        "session"
-        "host"
-      ];
-      # Search result columns
-      ui.columns = [
-        "duration"
-        {
-          type = "time";
-          width = 7;
-        }
-        {
-          type = "host";
-          width = 9;
-        }
-        "command"
-      ];
-    };
-  };
+  # Keep the OS on stable while using the existing newer Atuin pin.
+  nixfleet.services.atuin.package = unstable.atuin;
 
   system.stateVersion = "26.05";
 

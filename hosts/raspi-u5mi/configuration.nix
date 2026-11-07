@@ -2,7 +2,7 @@
 # your system. Help is available in the configuration.nix(5) man page, on
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ config, lib, pkgs, unstable, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   imports =
@@ -121,8 +121,6 @@
 
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 
-  environment.systemPackages = [ unstable.atuin ];
-
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
   programs.mtr.enable = true;
@@ -222,108 +220,6 @@
   #        };
   #      };
   #    };
-  #  };
-  #};
-
-  # atuin for NixOS 25.05
-  programs.bash.interactiveShellInit = ''
-    eval "$(${pkgs.atuin}/bin/atuin init bash --disable-up-arrow)"
-  '';
-  environment.etc."atuin/config.toml" = {
-    source = (pkgs.formats.toml {}).generate "atuin-config" {
-      update_check = false;
-      sync_address = "http://blubox.heldenzeit.net:8888";
-      auto_sync = true;
-      sync_frequency = "0";
-      filter_mode = "host";
-      style = "compact";
-      enter_accept = true;
-      show_help = false;
-      show_tabs = false;
-      prefers_reduced_motion = true;
-      keys = {
-        scroll_exits = false;
-        exit_past_line_start = false;
-        accept_past_line_end = false;
-      };
-      sync.records = true;
-      daemon = {
-        enabled = true;
-        autostart = true;
-        sync_frequency = 30;
-      };
-      search.filters = [ "global" "session" "host" ];
-      ui.columns = [
-        "duration"
-        { type = "time"; width = 7; }
-        { type = "host"; width = 9; }
-        "command"
-      ];
-    };
-  };
-  environment.sessionVariables.ATUIN_CONFIG_DIR = "/etc/atuin";
-
-  # Much nicer since NixOS 26.05
-  #programs.atuin = {
-  #  enable = true;
-  #  enableBashIntegration = true;
-  #  flags = [
-  #    "--disable-up-arrow"
-  #  ];
-  #  settings = {
-  #    # Updates and synchronization
-  #    update_check = false;
-  #    sync_address = "http://blubox.heldenzeit.net:8888";
-  #    auto_sync = true;
-  #    sync_frequency = "1m";
-  #    # Search behavior
-  #    filter_mode = "host";
-  #    style = "compact";
-  #    enter_accept = true;
-  #    search_mode = "daemon-fuzzy";
-  #    search = {
-  #      frequency_score_multiplier = 1.0;
-  #      recency_score_multiplier = 2.0;
-  #      frecency_score_multiplier = 1.0;
-  #    };
-  #    # Interface
-  #    show_help = false;
-  #    show_tabs = false;
-  #    prefers_reduced_motion = true;
-  #    # Keyboard behavior
-  #    keys = {
-  #      scroll_exits = false;
-  #      exit_past_line_start = false;
-  #      accept_past_line_end = false;
-  #    };
-  #    # Sync v2
-  #    sync.records = true;
-  #    # Daemon
-  #    daemon = {
-  #      enabled = true;
-  #      autostart = false;
-  #      systemd_socket = true;
-  #      sync_frequency = 60;
-  #    };
-  #    # Search filters
-  #    search.filters = [
-  #      "global"
-  #      "session"
-  #      "host"
-  #    ];
-  #    # Search result columns
-  #    ui.columns = [
-  #      "duration"
-  #      {
-  #        type = "time";
-  #        width = 7;
-  #      }
-  #      {
-  #        type = "host";
-  #        width = 9;
-  #      }
-  #      "command"
-  #    ];
   #  };
   #};
 

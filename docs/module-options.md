@@ -5,6 +5,7 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | Module | Public fleet options |
 | --- | --- |
 | `modules/common/packages.nix` | `nixfleet.common.packages.exclude` |
+| `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
 | `modules/services/comin-reboot.nix` | `nixfleet.services.comin.reboot.enable`, `nixfleet.services.comin.reboot.at` |
 
@@ -47,6 +48,8 @@ Aliases expose selected upstream settings through `nixfleet.*`; they do not hide
 The shared fleet module supplies `manual` as an overridable default. Q1RS selects `without`. An alias exposes the same setting under two paths; it does not create independent values. Avoid assigning both paths for the same setting, since conflicting definitions remain conflicts under the normal NixOS merge rules.
 
 Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are deliberate parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.
+
+The shared Atuin interface is another deliberate exception: NixOS 25.05 has no native `programs.atuin` options to alias. `modules/services/atuin.nix` defines the same fleet fields for both releases and encapsulates the version-dependent implementation. It keeps upstream field names and forwards them to `programs.atuin` from Nixpkgs 26.05 onward. See [Atuin configuration](atuin.md).
 
 ## Where the convention stops
 

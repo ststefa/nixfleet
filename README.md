@@ -69,7 +69,7 @@ environment.systemPackages = [ pkgs.neovim ];
 
 Exclusions apply only to this common set. Packages added by other modules or NixOS defaults remain independent. A replacement can exclude the common package and add another version, for example `nixfleet.common.packages.exclude = [ pkgs.git ];` with `environment.systemPackages = [ unstable.git ];` when the host receives the `unstable` argument. No `mkForce` is needed.
 
-Atuin remains an explicit unstable package on the Pis. On the Wyse hosts, `programs.atuin` supplies the package, including Q1RS's existing unstable override. Their shell integration and daemon settings remain unchanged. `mlocate` is now included everywhere as part of the union; the existing `services.locate` configuration still manages its own package and database job.
+The shared `modules/services/atuin.nix` module supplies Atuin on all hosts. It encapsulates the Nixpkgs 25.05 compatibility path and the native integration from 26.05 onward. Settings can be overridden through `nixfleet.services.atuin.settings`; Both Wyse hosts select `nixfleet.services.atuin.package = unstable.atuin`. Package versions, shell integration and daemon settings remain unchanged. See [Atuin configuration](docs/atuin.md). `mlocate` is now included everywhere as part of the union; the existing `services.locate` configuration still manages its own package and database job.
 
 ## Checks
 
