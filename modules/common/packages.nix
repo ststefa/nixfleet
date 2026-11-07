@@ -18,6 +18,7 @@
       conntrack-tools
       curl
       dnsutils
+      efibootmgr
       ethtool
       file
       findutils
