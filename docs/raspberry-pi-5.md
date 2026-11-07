@@ -9,11 +9,13 @@ Both hosts reported NixOS 25.05 at revision `ac62194c3917d5f474c1a844b6fd6da2db9
 | Additional root delay | None | `rootdelay=10` |
 | USB storage quirk | None | `usb-storage.quirks=152d:0578:u` |
 | Explicit networkd configuration for wlan0 | Present | Absent |
-| Explicit iw system package | Present | Absent |
+| iw from the common package set | Present | Present |
 | Automatic upgrades | Disabled | Enabled, reboots allowed |
 | Automatic garbage collection | Disabled | Enabled, older than 7 days |
 
 Both hosts configure `end0` with MTU 1400 and enable Wi-Fi using an external secrets file. Filesystem UUIDs and generated initrd module lists remain host-specific.
+
+The shared package module preserves the previous Pi package selections and adds `iw` to `raspi-5zhd`. The unstable Atuin package stays host-specific. Nixpkgs pins, state versions, boot configuration and service settings remain unchanged.
 
 ## Firmware inventory still required
 

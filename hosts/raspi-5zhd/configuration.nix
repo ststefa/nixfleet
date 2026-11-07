@@ -8,6 +8,7 @@
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
+      ../../modules/common/packages.nix
     ];
 
   # Use the systemd-boot EFI boot loader.
@@ -138,72 +139,7 @@
 
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 
-  # List packages installed in system profile. To search, run:
-  # $ nix search wget
-  environment.systemPackages = with pkgs; [
-    acl
-    at
-    unstable.atuin
-    age
-    bat
-    bc
-    borgbackup
-    conntrack-tools
-    curl
-    dnsutils
-    ethtool
-    file
-    findutils # GNU find, locate, updatedb, xargs
-    fswatch
-    fzf
-    gcc
-    git
-    git-crypt
-    git-agecrypt
-    gnumake
-    httpie
-    iftop
-    iotop
-    iperf
-    iptraf-ng
-    iptstate
-    jq
-    just
-    less
-    llvm_18
-    lm_sensors
-    lshw
-    lsof
-    mlocate
-    nethogs
-    nftables
-    nmap
-    parallel
-    pciutils
-    procps
-    pstree
-    psmisc
-    pv
-    python313
-    ripgrep
-    rsync
-    sipcalc # nice cli for subnet calculation
-    socat
-    strace
-    sysstat
-    tcpdump
-    tcptrack
-    tree
-    unzip
-    usbutils
-    vim
-    wget
-    xz
-    yq
-    yazi
-    zip
-    zstd
-  ];
+  environment.systemPackages = [ unstable.atuin ];
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.

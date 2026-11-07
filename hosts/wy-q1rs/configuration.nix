@@ -3,6 +3,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/common/packages.nix
     ./disk-config.nix
   ];
 
@@ -91,69 +92,6 @@
   users.groups."rsq1" = { };
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
-
-  environment.systemPackages = with pkgs; [
-    acl
-    at
-    age
-    bat
-    bc
-    borgbackup
-    conntrack-tools
-    curl
-    dnsutils
-    ethtool
-    file
-    findutils # GNU find, locate, updatedb, xargs
-    fswatch
-    fzf
-    gcc
-    git
-    git-crypt
-    git-agecrypt
-    gnumake
-    httpie
-    iftop
-    iotop
-    iperf
-    iptraf-ng
-    iptstate
-    jq
-    just
-    less
-    llvm_18
-    lm_sensors
-    lshw
-    lsof
-    nethogs
-    nftables
-    nmap
-    parallel
-    pciutils
-    procps
-    pstree
-    psmisc
-    pv
-    python313
-    ripgrep
-    rsync
-    sipcalc # nice cli for subnet calculation
-    socat
-    strace
-    sysstat
-    tcpdump
-    tcptrack
-    tree
-    unzip
-    usbutils
-    vim
-    wget
-    xz
-    yq
-    yazi
-    zip
-    zstd
-  ];
 
   services.openssh = {
     enable = true;

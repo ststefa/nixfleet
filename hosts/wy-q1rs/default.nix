@@ -1,3 +1,5 @@
+{ pkgs, ... }:
+
 {
   imports = [
     ./configuration.nix
@@ -5,4 +7,6 @@
   ];
 
   services.comin.deployConfirmer.mode = "without";
+
+  nixfleet.packages.exclude = [ pkgs.age ];
 }

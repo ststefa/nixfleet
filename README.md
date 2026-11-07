@@ -4,11 +4,11 @@ Central NixOS configuration for multiple hosts, using a flake and native NixOS m
 
 ## Initial scope
 
-This first version imports the existing configuration of `raspi-u5mi` and `raspi-5zhd`. Both hosts use `aarch64-linux` and NixOS 25.05. The only configuration change is replacing the `<nixos-unstable>` lookup with an explicit flake module argument for the existing Atuin system package.
+The repository imports the existing configuration of `raspi-u5mi` and `raspi-5zhd`. Both hosts use `aarch64-linux` and NixOS 25.05. The `<nixos-unstable>` lookup is replaced with an explicit flake module argument for the existing Atuin system package. System package lists are centralized as described below.
 
 `wy-q1rs` is an additional `x86_64-linux` host installed with NixOS 26.05, GRUB, UEFI and a Disko-managed SSD layout. Its installed baseline has been verified. The host was aligned with `wy-elo2` for user accounts, networking, tools, Atuin, monitoring and system maintenance. Activation and reboot were verified; see [Wyse notes](docs/wy-q1rs.md).
 
-`hosts/wy-elo2` contains the existing traditional configuration as a reference; Elo2 is not yet included in the flake outputs.
+`hosts/wy-elo2` contains the traditional configuration as a reference and now imports the common package module. Elo2 is not yet included in the flake outputs; this repository change does not update its installed configuration.
 
 | Input | Revision | Purpose |
 | --- | --- | --- |
@@ -32,9 +32,30 @@ The Wyse entry point imports `configuration.nix`, which imports `hardware-config
 
 `modules/services/comin.nix` prepares pull-based deployment for Q1RS, including an automatic per-host SSH key bootstrap. Public-key registration in Forgejo is manual initially. Builds are automatic. Activations require confirmation by default; Q1RS explicitly enables automatic activation in its host configuration. Other shared modules, roles and CI will be added in later steps. There is no automatic module discovery or custom host framework.
 
+## Common system packages
+
+Every host's `configuration.nix` imports `../../modules/common/packages.nix`. The common set contains the union of the previous explicit package lists, except Atuin, whose source remains host-specific. The 62 common packages are resolved from each host's own pinned Nixpkgs input. The module installs packages only; it does not enable services or select the firewall backend.
+
+Hosts can add packages normally; NixOS merges the lists:
+
+```nix
+environment.systemPackages = [ pkgs.hello ];
+```
+
+Hosts can exclude individual packages from the common set:
+
+```nix
+nixfleet.packages.exclude = [ pkgs.vim ];
+environment.systemPackages = [ pkgs.neovim ];
+```
+
+Exclusions apply only to this common set. Packages added by other modules or NixOS defaults remain independent. A replacement can exclude the common package and add another version, for example `nixfleet.packages.exclude = [ pkgs.git ];` with `environment.systemPackages = [ unstable.git ];` when the host receives the `unstable` argument. No `mkForce` is needed.
+
+Atuin remains an explicit unstable package on the Pis. On the Wyse hosts, `programs.atuin` supplies the package, including Q1RS's existing unstable override. Their shell integration and daemon settings remain unchanged. `mlocate` is now included everywhere as part of the union; the existing `services.locate` configuration still manages its own package and database job.
+
 ## Preserved behavior
 
-Boot settings, filesystems, users, networking, package lists and service settings are preserved. In particular:
+Boot settings, filesystems, users, networking, existing package selections and service settings are preserved. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
 
 - `raspi-5zhd` still has automatic upgrades with reboot permission and automatic
   garbage collection enabled; `raspi-u5mi` has both automatic mechanisms disabled.
