@@ -26,7 +26,7 @@ Both Wyse hosts now disable channel-based automatic upgrades and automatic upgra
 
 ## Network profile
 
-`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides and static-address examples live in the host network file. The `nom.cx` exception is now global in the shared resolved module. See [network profiles and firewall policy](network.md).
+`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides belong in the host network file; reusable examples are in the [example host](../hosts/example/README.md). The `nom.cx` exception is now global in the shared resolved module. See [network profiles and firewall policy](network.md).
 
 ## Firewall
 

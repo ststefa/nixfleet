@@ -72,7 +72,7 @@ Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an
 
 The resolved module selects the option interface from the host's pinned Nixpkgs release, independently of `system.stateVersion`. It preserves upstream names rather than inventing a renamed DNSSEC option. On the Wyse hosts, override `nixfleet.services.resolved.settings.Resolve.DNSSEC`; on the pinned Pis, override `nixfleet.services.resolved.dnssec`. Other native service options remain accessible through `services.openssh`, `services.locate` and `services.resolved` without additional aliases. Host-specific SSH authorized keys, serial getty settings and per-link DNS policies remain in their host files.
 
-Q1RS contains commented examples; each can be enabled independently:
+The [example host](../hosts/example/README.md) contains commented examples; each can be enabled independently:
 
 ```nix
 nixfleet.services.openssh.settings.X11Forwarding = false;

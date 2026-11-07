@@ -42,7 +42,7 @@ systemd.network.networks.enp1s0 = {
 };
 ```
 
-The static example retains IPv6 router advertisements. Adjust the addresses for the actual host. Q1RS contains these commented examples in `network.nix`.
+The static example retains IPv6 router advertisements. Adjust the addresses for the actual host. The [example host network file](../hosts/example/network.nix) contains these commented examples.
 
 ## DNSSEC and nom.cx
 

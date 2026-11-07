@@ -28,7 +28,7 @@ A module that owns one value can expose that value directly, as with `nixfleet.c
 
 `modules/common/boot.nix` supplies native `boot.loader.*` defaults without adding fleet options. Firmware-specific host overrides use those native names directly. The common UEFI policy works across the current Pi and x86_64 hosts; see [boot configuration](boot.md).
 
-`modules/common/nix.nix` enables `nix-command` and `flakes` as an additive native list. Hosts can add experimental features through `nix.settings.experimental-features`. Its four GC aliases expose native field names under `nixfleet.common.nix.gc`: automatic GC is enabled daily at 04:00, with persistence and `--delete-older-than 7d`. All four values are overridable defaults. Persistence catches up missed runs of an enabled GC timer and does not enable GC by itself. Q1RS contains commented examples. No aliases are created for the rest of the native `nix.*` namespace.
+`modules/common/nix.nix` enables `nix-command` and `flakes` as an additive native list. Hosts can add experimental features through `nix.settings.experimental-features`. Its four GC aliases expose native field names under `nixfleet.common.nix.gc`: automatic GC is enabled daily at 04:00, with persistence and `--delete-older-than 7d`. All four values are overridable defaults. Persistence catches up missed runs of an enabled GC timer and does not enable GC by itself. The [example host](../hosts/example/README.md) contains commented examples. No aliases are created for the rest of the native `nix.*` namespace.
 
 ## Host configuration
 

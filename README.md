@@ -30,6 +30,8 @@ hosts/<hostname>/
 
 The Wyse entry point imports `configuration.nix`, which imports `hardware-configuration.nix` and `disk-config.nix`. Disko generates its filesystem definitions; the manually maintained hardware file retains the tested initrd modules and architecture.
 
+`hosts/example/` is an unregistered template with override examples and a hardware placeholder. Copy it to a real hostname and supply its hardware configuration before adding a `mkHost` entry. See the [example host guide](hosts/example/README.md).
+
 The flake's local `mkHost` function assembles the common modules once and passes `hostname`, `mainUser`, `inputs` and the matching `unstable` package set through `specialArgs`. The shared comin module enables the service and selects its architecture-specific package from `inputs.comin`; the shared network module assigns `networking.hostName` from `hostname`. Each host declares its `hostname`, `system`, `mainUser` and, when needed, a different `nixpkgs` input. `hostname` selects `hosts/<hostname>/default.nix` and sets `networking.hostName`; host files no longer repeat the hostname. Keep the output name and `hostname` identical so host selection and comin's machine name agree. Stable Nixpkgs is the default; both Pis explicitly select `nixpkgs-pi`. Q1RS's `default.nix` imports Disko and holds host-specific overrides.
 
 `modules/services/comin.nix` provides pull-based deployment for all four flake hosts, including an automatic per-host SSH key bootstrap. Public-key registration in Forgejo is manual initially. Builds are automatic. Activations require confirmation by default; Q1RS explicitly enables automatic activation in its host configuration. Other shared modules, roles and CI will be added in later steps. Hosts remain explicitly declared; `mkHost` is a local function around native `nixosSystem`, with no automatic module discovery or additional framework.
@@ -40,7 +42,7 @@ Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example
 
 `modules/services/collectd.nix` centralizes monitoring, its TCP 9103 firewall opening and both the `Requires` and `After` dependencies on `network-online.target`. Hosts can override the exposed native settings through `nixfleet.services.collectd.*`. See [collectd and startup ordering](docs/collectd.md).
 
-`modules/services/openssh.nix`, `locate.nix` and `resolved.nix` centralize the other shared services with overridable defaults. OpenSSH enables X11 forwarding and permits root login with keys; locate and resolved remain enabled. Resolved retains DNSSEC `allow-downgrade` using the native API of each host's pinned release. Host-specific SSH keys and serial getty configuration remain local; the global `nom.cx` DNSSEC exception now applies to all hosts. Q1RS contains commented override examples. See the [service option reference](docs/options.md#openssh-locate-and-resolved).
+`modules/services/openssh.nix`, `locate.nix` and `resolved.nix` centralize the other shared services with overridable defaults. OpenSSH enables X11 forwarding and permits root login with keys; locate and resolved remain enabled. Resolved retains DNSSEC `allow-downgrade` using the native API of each host's pinned release. Host-specific SSH keys and serial getty configuration remain local; the global `nom.cx` DNSSEC exception now applies to all hosts. The [example host](hosts/example/README.md) contains commented override examples. See the [service option reference](docs/options.md#openssh-locate-and-resolved).
 
 ## Common host defaults
 
