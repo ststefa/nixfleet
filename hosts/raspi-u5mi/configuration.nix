@@ -29,8 +29,8 @@
     # https://github.com/NixOS/nixpkgs/blob/master/pkgs/applications/networking/cluster/k3s/docs/CLUSTER_UPKEEP.md#raspberry-pi-not-working
     kernelParams = [ "cgroup_enable=cpuset" "cgroup_memory=1" "cgroup_enable=memory" ];
     loader = {
+      # Preserve the working Raspberry Pi UEFI setup without NVRAM writes.
       efi.canTouchEfiVariables = false;
-      systemd-boot.enable = true;
       systemd-boot.configurationLimit = 20;
       timeout = 2;
     };

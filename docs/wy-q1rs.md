@@ -21,7 +21,7 @@ The repository configuration now adopts Elo2's server settings:
   integration and the daemon.
 - Garbage collection at 04:00. The subsequent comin configuration replaces the
   standalone generation-pruning timer with comin's deployment retention.
-- Ten GRUB boot menu generations.
+- Ten boot menu generations; the repository now selects systemd-boot instead of the originally installed GRUB. See the [one-time migration](boot.md#one-time-q1rs-migration).
 
 The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot, serial login and SSH access were verified. The `rsq1` account uses SSH keys; no password is supplied in Git. The existing mutable root password and root SSH key configuration are preserved.
 
@@ -45,12 +45,12 @@ Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root parti
 
 ## Serial console
 
-Keep the verified GRUB serial configuration and custom `serial-getty@ttyS0` service. The two kernel parameters configure separate outputs:
+The repository migration to systemd-boot removes GRUB's serial configuration and retains the custom `serial-getty@ttyS0` service. The two kernel parameters configure separate outputs:
 
 - `console=tty0`: local display.
 - `console=ttyS0,115200n8`: serial console, placed last to select `/dev/console`.
 
-GRUB's settings apply to the boot menu, the kernel parameters to kernel output, and the getty service to login. The Elo2 alignment preserves all three.
+The original GRUB settings applied to the boot menu, the kernel parameters to kernel output, and the getty service to login. The earlier Elo2 alignment preserved all three. With systemd-boot, boot-menu serial access instead depends on the UEFI console and has not been verified. Kernel output and serial login settings remain unchanged. See [boot configuration and migration](boot.md).
 
 ## Source management
 

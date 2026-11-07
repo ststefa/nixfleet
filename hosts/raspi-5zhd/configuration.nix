@@ -11,7 +11,6 @@
       ../../modules/common/packages.nix
     ];
 
-  # Use the systemd-boot EFI boot loader.
   boot = {
     # https://nixos.wiki/wiki/NixOS_on_ARM/Raspberry_Pi_5
     kernelPackages = pkgs.linuxPackages_rpi4;
@@ -28,9 +27,8 @@
     ];
     loader = {
       timeout = 2;
+      # Preserve the working Raspberry Pi UEFI setup without NVRAM writes.
       efi.canTouchEfiVariables = false;
-      systemd-boot.enable = true;
-      systemd-boot.configurationLimit = 10;
       # This is only in unstable as of 2027-10-08
       #systemd-boot.bootCounting = {
       #  enable = true;

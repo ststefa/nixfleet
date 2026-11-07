@@ -20,6 +20,8 @@ Modules that extend an existing service share its namespace. The `comin-reboot.n
 
 A module that owns one value can expose that value directly, as with `nixfleet.common.timeZone`; an extra `.value` level would add no meaning. The common sudo, locale and console modules alias only the listed upstream options, not their entire upstream namespaces. Other native options remain available through `security.sudo`, `i18n` and `console`.
 
+`modules/common/boot.nix` supplies native `boot.loader.*` defaults without adding fleet options. Firmware-specific host overrides use those native names directly. The common UEFI policy works across the current Pi and x86_64 hosts; see [boot configuration](boot.md).
+
 ## Host configuration
 
 Host files use the fleet interface for these controls:

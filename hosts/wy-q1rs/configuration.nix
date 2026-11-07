@@ -8,23 +8,7 @@
   ];
 
   boot = {
-    loader = {
-      grub = {
-        enable = true;
-        efiSupport = true;
-        device = "nodev";
-        configurationLimit = 10;
-
-        extraConfig = ''
-          serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1
-          terminal_input console serial
-          terminal_output console serial
-        '';
-      };
-
-      efi.canTouchEfiVariables = true;
-    };
-
+    # The systemd-boot menu uses the firmware console, not GRUB's serial driver.
     # Keep local display and serial kernel output; the last console is primary.
     kernelParams = [
       "console=tty0"

@@ -6,7 +6,7 @@ Central NixOS configuration for multiple hosts, using a flake and native NixOS m
 
 The repository imports the existing configuration of `raspi-u5mi` and `raspi-5zhd`. Both hosts use `aarch64-linux` and NixOS 25.05. The `<nixos-unstable>` lookup is replaced with an explicit flake module argument for the existing Atuin system package. System package lists are centralized as described below.
 
-`wy-q1rs` is an additional `x86_64-linux` host installed with NixOS 26.05, GRUB, UEFI and a Disko-managed SSD layout. Its installed baseline has been verified. The host was aligned with `wy-elo2` for user accounts, networking, tools, Atuin, monitoring and system maintenance. Activation and reboot were verified; see [Wyse notes](docs/wy-q1rs.md).
+`wy-q1rs` is an additional `x86_64-linux` host originally installed with NixOS 26.05, GRUB, UEFI and a Disko-managed SSD layout. Its installed baseline has been verified. The repository now selects systemd-boot; the one-time bootloader migration has not been activated. The host was aligned with `wy-elo2` for user accounts, networking, tools, Atuin, monitoring and system maintenance. Activation and reboot of that earlier alignment were verified; see [Wyse notes](docs/wy-q1rs.md) and [bootloader migration](docs/boot.md).
 
 `wy-elo2` is also included through `mkHost`, using the existing NixOS 26.05 stable input, the shared package and user modules, and comin with manual deployment confirmation. Its eMMC root and boot filesystems, SSD bind mounts and systemd-boot configuration are retained. The repository configuration still requires an initial build, activation and deploy-key registration on Elo2.
 
@@ -42,16 +42,19 @@ Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example
 
 ## Common host defaults
 
-`mkHost` imports the following small modules for every host. Their values preserve the existing configuration. Scalar settings use `lib.mkDefault`, so host files can override them through the listed fleet options; the existing sudoers timeout is an additive text fragment so upstream sudoers contributions remain intact.
+`mkHost` imports the following small modules for every host. Existing values are preserved except for the requested Q1RS bootloader change. Scalar settings use `lib.mkDefault`, so host files can override them through the listed option paths; the existing sudoers timeout is an additive text fragment so upstream sudoers contributions remain intact.
 
 | Module | Existing default | Host override |
 | --- | --- | --- |
+| `modules/common/boot.nix` | systemd-boot, ten generations, EFI variable writes enabled | Native `boot.loader.*`; Pi exceptions stay host-specific |
 | `modules/common/sudo.nix` | Enabled, passwordless wheel, authentication timestamp of 60 minutes | `nixfleet.common.sudo.*` |
 | `modules/common/timeZone.nix` | `Europe/Berlin` | `nixfleet.common.timeZone` |
 | `modules/common/i18n.nix` | `en_GB.UTF-8` | `nixfleet.common.i18n.defaultLocale` |
 | `modules/common/console.nix` | `Lat2-Terminus16`, German keymap, no XKB-derived keymap | `nixfleet.common.console.*` |
 
 For example, `nixfleet.common.timeZone = "UTC";` changes only that host's timezone. The fleet options are aliases to native NixOS options; their names and merge behavior are preserved. See [module and option naming](docs/module-options.md). Serial boot parameters and the Q1RS serial getty remain in the host configuration.
+
+The shared boot defaults work for both x86_64 and the existing UEFI-based Raspberry Pi installations. Pi EFI variable writes, timeout and U5MI's generation limit retain their existing values. Q1RS changes from GRUB to systemd-boot and requires a one-time installation step; serial boot-menu access then depends on firmware redirection. See [boot configuration](docs/boot.md).
 
 ## Primary user
 
@@ -118,7 +121,7 @@ See the [emergency procedure](docs/deployment.md#local-emergency-changes-without
 
 ## Preserved behavior
 
-Boot settings, filesystems, users, networking and existing package selections are preserved. All flake hosts now use comin; channel-based automatic upgrades are disabled to avoid competing deployment mechanisms. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
+Boot settings are preserved except for the deliberate Q1RS migration from GRUB to systemd-boot described above. Filesystems, users, networking and existing package selections are preserved. All flake hosts now use comin; channel-based automatic upgrades are disabled to avoid competing deployment mechanisms. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
 
 - `raspi-5zhd` retains automatic garbage collection; `raspi-u5mi` retains disabled automatic garbage collection. Both Pis use comin with manual deployment confirmation.
 - The system package uses unstable Atuin, while Bash integration explicitly uses
