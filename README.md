@@ -47,6 +47,7 @@ Own public options follow `nixfleet.<directory>.<module>.<setting>`, for example
 | Module | Existing default | Host override |
 | --- | --- | --- |
 | `modules/common/boot.nix` | systemd-boot, ten generations, EFI variable writes enabled | Native `boot.loader.*`; Pi exceptions stay host-specific |
+| `modules/common/nix.nix` | Experimental features `nix-command` and `flakes`; automatic GC daily at 04:00, persistent, `--delete-older-than 7d` | `nixfleet.common.nix.gc.*` for GC, native `nix.settings.*` for additional settings |
 | `modules/common/sudo.nix` | Enabled, passwordless wheel, authentication timestamp of 60 minutes | `nixfleet.common.sudo.*` |
 | `modules/common/timeZone.nix` | `Europe/Berlin` | `nixfleet.common.timeZone` |
 | `modules/common/i18n.nix` | `en_GB.UTF-8` | `nixfleet.common.i18n.defaultLocale` |
@@ -123,7 +124,7 @@ See the [emergency procedure](docs/deployment.md#local-emergency-changes-without
 
 Boot settings are preserved except for the deliberate Q1RS migration from GRUB to systemd-boot described above. Filesystems, users, networking and existing package selections are preserved. All flake hosts now use comin; channel-based automatic upgrades are disabled to avoid competing deployment mechanisms. The common package set adds `iw` to hosts that did not list it and `mlocate` to the Wyse hosts. In particular:
 
-- `raspi-5zhd` retains automatic garbage collection; `raspi-u5mi` retains disabled automatic garbage collection. Both Pis use comin with manual deployment confirmation.
+- All four hosts use the shared automatic garbage collection defaults, including U5MI, where it was previously disabled. Both Pis use comin with manual deployment confirmation.
 - The system package uses unstable Atuin, while Bash integration explicitly uses
   Atuin from the NixOS 25.05 package set. This existing distinction is intentional
   for the initial import and should be reviewed separately.

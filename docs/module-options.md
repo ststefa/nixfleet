@@ -11,6 +11,7 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | `modules/common/timeZone.nix` | `nixfleet.common.timeZone` |
 | `modules/common/i18n.nix` | `nixfleet.common.i18n.defaultLocale` |
 | `modules/common/console.nix` | `nixfleet.common.console.font`, `.keyMap`, `.useXkbConfig` |
+| `modules/common/nix.nix` | `nixfleet.common.nix.gc.automatic`, `.dates`, `.persistent`, `.options` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/collectd.nix` | `nixfleet.services.collectd.enable`, `.buildMinimalPackage`, `.extraConfig`, `.plugins` |
 | `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
@@ -21,6 +22,8 @@ Modules that extend an existing service share its namespace. The `comin-reboot.n
 A module that owns one value can expose that value directly, as with `nixfleet.common.timeZone`; an extra `.value` level would add no meaning. The common sudo, locale and console modules alias only the listed upstream options, not their entire upstream namespaces. Other native options remain available through `security.sudo`, `i18n` and `console`.
 
 `modules/common/boot.nix` supplies native `boot.loader.*` defaults without adding fleet options. Firmware-specific host overrides use those native names directly. The common UEFI policy works across the current Pi and x86_64 hosts; see [boot configuration](boot.md).
+
+`modules/common/nix.nix` enables `nix-command` and `flakes` as an additive native list. Hosts can add experimental features through `nix.settings.experimental-features`. Its four GC aliases expose native field names under `nixfleet.common.nix.gc`: automatic GC is enabled daily at 04:00, with persistence and `--delete-older-than 7d`. All four values are overridable defaults. Persistence catches up missed runs of an enabled GC timer and does not enable GC by itself. Q1RS contains commented examples. No aliases are created for the rest of the native `nix.*` namespace.
 
 ## Host configuration
 

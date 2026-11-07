@@ -1,6 +1,6 @@
 # Nixfleet option reference
 
-This reference covers all 22 currently declared public settings below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
+This reference covers all 26 currently declared public settings below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
 
 Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).
 
@@ -17,6 +17,10 @@ Every host created by `mkHost` receives these modules. Put host overrides in its
 | `nixfleet.common.console.font` | String, absolute path, or null | `"Lat2-Terminus16"` | Console font. Alias of `console.font`. |
 | `nixfleet.common.console.keyMap` | String or absolute path | `"de"` | Console keyboard map. Alias of `console.keyMap`. |
 | `nixfleet.common.console.useXkbConfig` | Boolean | `false` | Derive the console keyboard configuration from XKB when true. Alias of `console.useXkbConfig`. |
+| `nixfleet.common.nix.gc.automatic` | Boolean | `true` | Enable automatic Nix garbage collection. Alias of `nix.gc.automatic`. |
+| `nixfleet.common.nix.gc.dates` | Calendar string on 25.05; list of calendar strings on 26.05, also accepting a single string | `"04:00"` | Run daily at 04:00 in the host timezone. Alias of `nix.gc.dates`. |
+| `nixfleet.common.nix.gc.persistent` | Boolean | `true` | Catch up missed GC timer runs when the timer becomes active again. Alias of `nix.gc.persistent`. |
+| `nixfleet.common.nix.gc.options` | String | `"--delete-older-than 7d"` | Arguments passed to `nix-collect-garbage`, including its old-generation cleanup policy. Alias of `nix.gc.options`. |
 
 Examples:
 
@@ -27,6 +31,10 @@ nixfleet.common.sudo.wheelNeedsPassword = true;
 nixfleet.common.timeZone = "UTC";
 nixfleet.common.i18n.defaultLocale = "de_DE.UTF-8";
 nixfleet.common.console.keyMap = "us";
+nixfleet.common.nix.gc = {
+  dates = "05:30";
+  options = "--delete-older-than 30d";
+};
 ```
 
 The shared sudoers fragment is:
@@ -39,6 +47,8 @@ Defaults timestamp_timeout=60
 Unlike the scalar defaults, this fragment is an ordinary additive definition with `lib.mkBefore`. A `mkDefault` string would be discarded when native NixOS modules add their own normal-priority sudoers text. Host additions to `extraConfig` merge as lines. Replacing the entire result with `lib.mkForce` also removes native contributions, not just this fragment.
 
 The shared package module defines the package set in [modules/common/packages.nix](../modules/common/packages.nix). Excluding a package does not disable related services or remove packages added elsewhere. Additional native sudo, locale and console options remain available through their original namespaces; the common aliases cover only the fields listed above.
+
+Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an explicit seven-day policy on the Wyse hosts, which previously passed no extra GC arguments. Setting `nixfleet.common.nix.gc.automatic = false` disables the timer. Comin's deployment retention is a separate policy; GC cannot delete store paths still protected by GC roots. The common Nix module also enables `nix-command` and `flakes` directly under `nix.settings.experimental-features`; hosts can add features through that native list.
 
 ## Atuin
 

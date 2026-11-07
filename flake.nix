@@ -29,6 +29,7 @@
         };
         modules = [
           ./modules/common/boot.nix
+          ./modules/common/nix.nix
           ./modules/common/sudo.nix
           ./modules/common/timeZone.nix
           ./modules/common/i18n.nix

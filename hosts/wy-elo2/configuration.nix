@@ -60,9 +60,6 @@
   # Enable touchpad support (enabled default in most desktopManager).
   # services.libinput.enable = true;
 
-  # Enable the Flakes feature and the accompanying new nix command-line tool
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
-
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 
   # Some programs need SUID wrappers, can be configured further or are
@@ -98,12 +95,6 @@
   # system.copySystemConfiguration = true;
 
   system.stateVersion = "26.05"; # Did you read the comment?
-
-  nix.gc = {
-    automatic = true;
-    persistent = true;
-    dates = "04:00";
-  };
 
   # comin manages system-generation retention.
 }

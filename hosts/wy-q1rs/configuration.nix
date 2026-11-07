@@ -46,8 +46,6 @@
     };
   };
 
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
-
   services.openssh = {
     enable = true;
     settings.PermitRootLogin = "prohibit-password";
@@ -86,11 +84,13 @@
     allowReboot = false;
   };
 
-  nix.gc = {
-    automatic = true;
-    persistent = true;
-    dates = "04:00";
-  };
+  # Optional overrides for the shared garbage collection defaults:
+  # nixfleet.common.nix.gc = {
+  #   automatic = false;
+  #   dates = "05:30";
+  #   persistent = false;
+  #   options = "--delete-older-than 30d";
+  # };
 
   # comin manages system-generation retention.
 }

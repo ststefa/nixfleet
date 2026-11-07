@@ -106,9 +106,6 @@
       ];
   };
 
-  # Enable the Flakes feature and the accompanying new nix command-line tool
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
-
   #nixpkgs.config.allowUnfreePredicate = pkg: true;
 
   # Some programs need SUID wrappers, can be configured further or are
@@ -169,10 +166,4 @@
 
   system.stateVersion = "25.05";
 
-  nix.gc = {
-    #automatic = true;
-    automatic = false;
-    persistent = true;
-    options = "--delete-older-than 7d";
-  };
 }

@@ -12,9 +12,11 @@ Both hosts reported NixOS 25.05 at revision `ac62194c3917d5f474c1a844b6fd6da2db9
 | iw from the common package set | Present | Present |
 | Channel-based automatic upgrades | Disabled | Disabled |
 | comin deployment confirmation | Manual | Manual |
-| Automatic garbage collection | Disabled | Enabled, older than 7 days |
+| Automatic garbage collection | Enabled daily at 04:00, seven-day policy | Enabled daily at 04:00, seven-day policy |
 
 Both hosts configure `end0` with MTU 1400 and enable Wi-Fi using an external secrets file. Filesystem UUIDs and generated initrd module lists remain host-specific.
+
+The shared `modules/common/nix.nix` module now enables automatic GC on both Pis, including U5MI where it was previously disabled. The common daily schedule is 04:00 with persistent timers and `--delete-older-than 7d`. Hosts can override these defaults through `nixfleet.common.nix.gc.*`.
 
 The shared package module preserves the previous Pi package selections and adds `iw` to `raspi-5zhd`. The shared Atuin module selects the existing unstable CLI package and stable Bash hook for Nixpkgs 25.05, preserving the Pi daemon settings. See [Atuin configuration](atuin.md). Nixpkgs pins, state versions and boot configuration remain unchanged. The flake enables comin on both Pis with automatic host-key generation and manual deployment confirmation. The previous channel-based upgrade configuration is removed; the shared comin module disables channel-based automatic upgrades. Each Pi still requires an initial activation and manual registration of its own public deploy key in Forgejo before it can pull configuration.
 
