@@ -92,7 +92,9 @@
       # Preserve the private key; fail rather than replace an unreadable key.
       chmod 0600 "$comin_key"
       comin_public_key=$(ssh-keygen -y -P "" -f "$comin_key")
-      printf '%s %s\n' "$comin_public_key" "comin@${config.networking.hostName}" \
+      # ssh-keygen may include the stored comment; retain only type and key data.
+      read -r comin_key_type comin_key_data _comin_key_comment <<< "$comin_public_key"
+      printf '%s %s %s\n' "$comin_key_type" "$comin_key_data" "comin@${config.networking.hostName}" \
         > "$comin_key.pub"
       chmod 0644 "$comin_key.pub"
     '';
