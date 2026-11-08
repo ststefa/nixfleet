@@ -63,8 +63,7 @@ A commit ID for `refs/heads/main` is required. Successful authentication to an e
 - Poll interval: 30 seconds during testing.
 - Main branch: `main`, operation `switch`.
 - Testing branch: `testing-<hostname>`, operation `test`.
-- Builds run automatically. The shared module defaults to manual deployment
-  confirmation; Q1RS overrides this with `nixfleet.services.comin.deployConfirmer.mode = "without"`.
+- Builds and activations run automatically. The shared `deployConfirmer.mode` default is `"without"`; hosts can explicitly select `"manual"` or `"auto"`.
 - The exporter listens on `0.0.0.0:4243`; its firewall port is opened on every flake host.
 - Channel-based automatic upgrades are disabled on every flake host.
 

@@ -75,6 +75,18 @@ Modules implement fleet policy by assigning native NixOS options such as `users.
 For an upstream setting that we explicitly expose through the fleet interface, prefer a native `lib.mkAliasOptionModule` instead of recreating its type, defaults and validation. `nixfleet.services.comin.deployConfirmer` aliases the entire upstream `services.comin.deployConfirmer` option. It supports both `mode` and `autoconfirm_duration` with the original comin types and merge behavior:
 
 ```nix
+imports = [
+  (lib.mkAliasOptionModule
+    [ "nixfleet" "services" "comin" "deployConfirmer" ]
+    [ "services" "comin" "deployConfirmer" ])
+];
+```
+
+`mkAliasOptionModule` returns a NixOS module, which is why the result belongs in `imports`. Its first list is the public alias path; its second list is the existing upstream option path. Each list contains the attribute-path components: `[ "a" "b" ]` denotes `a.b`. The two paths address one setting rather than independent copies. The upstream module must also be imported so its target option is available. The forwarding behavior comes from the Nixpkgs module library; the repository does not implement a separate forwarding mechanism.
+
+The selected target determines the scope. An alias of a scalar exposes that option; an alias of a submodule exposes its entire subtree. Here that includes both confirmation fields, which can be assigned together:
+
+```nix
 nixfleet.services.comin.deployConfirmer = {
   mode = "auto";
   autoconfirm_duration = 60;
@@ -85,7 +97,7 @@ Aliases expose selected upstream settings through `nixfleet.*`; they do not hide
 
 For text options, ordering needs special care: a lines alias processes `mkBefore` and `mkAfter` while merging its own definitions, then forwards the merged value without those ordering annotations. Override priorities such as `mkDefault` are preserved, but ordering relative to definitions at the native path is not. Assign order-sensitive fragments directly at the native path. The collectd module does this for its FQDN override, which must follow the native short hostname; see [collectd configuration](collectd.md).
 
-The shared fleet module supplies `manual` as an overridable default. Q1RS selects `without`. An alias exposes the same setting under two paths; it does not create independent values. Avoid assigning both paths for the same setting, since conflicting definitions remain conflicts under the normal NixOS merge rules.
+Override priorities are preserved through the alias. The shared module supplies `nixfleet.services.comin.deployConfirmer.mode = lib.mkDefault "without";`. A host's normal assignment `nixfleet.services.comin.deployConfirmer.mode = "manual";` therefore makes the effective `services.comin.deployConfirmer.mode` equal to `"manual"`, without requiring `mkForce`. Conflicting definitions at equal priority remain conflicts under the normal NixOS merge rules; using the native path alongside its alias does not avoid them.
 
 Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are deliberate parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.
 

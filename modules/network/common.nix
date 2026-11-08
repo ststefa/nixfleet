@@ -1,6 +1,7 @@
 { lib, hostname, ... }:
 
 {
+  # Option aliases: ../../docs/module-options.md#native-options-and-aliases
   imports = map (path:
     lib.mkAliasOptionModule
       ([ "nixfleet" "common" "network" ] ++ path)

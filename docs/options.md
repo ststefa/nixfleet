@@ -135,7 +135,7 @@ These four fields alias `services.collectd` options. The effective `extraConfig`
 
 | Option | Type | Fleet default | Meaning |
 | --- | --- | --- | --- |
-| `nixfleet.services.comin.deployConfirmer.mode` | `"manual"`, `"without"` or `"auto"` | `"manual"` | Require confirmation, activate immediately after a successful build, or automatically confirm after a delay. Q1RS currently selects `"without"`. |
+| `nixfleet.services.comin.deployConfirmer.mode` | `"manual"`, `"without"` or `"auto"` | `"without"` | Activate after a successful build without confirmation, require manual confirmation, or confirm automatically after a delay. |
 | `nixfleet.services.comin.deployConfirmer.autoconfirm_duration` | Signed integer, seconds | `120` | Delay before automatic confirmation when mode is `"auto"`. Inherited from the pinned comin module. |
 
 The entire `nixfleet.services.comin.deployConfirmer` submodule is an alias of `services.comin.deployConfirmer`. Its two currently available fields are listed above; upstream additions could extend this alias when the comin input is updated. This is not an alias of the entire `services.comin` tree.

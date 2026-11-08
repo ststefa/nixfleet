@@ -1,14 +1,16 @@
 {
   imports = [ ./configuration.nix ];
 
-  # Comin is always enabled by the fleet; manual confirmation is the default.
-  # nixfleet.services.comin.deployConfirmer.mode = "without";
+  # Comin is always enabled; deployments proceed without confirmation by default.
+  # Require manual confirmation on this host:
+  # nixfleet.services.comin.deployConfirmer.mode = "manual";
   # Or use delayed automatic confirmation instead:
   # nixfleet.services.comin.deployConfirmer = {
   #   mode = "auto";
   #   autoconfirm_duration = 60;
   # };
-  # nixfleet.services.comin.deployConfirmer.mode = "manual";
+  # To explicitly select the fleet default:
+  # nixfleet.services.comin.deployConfirmer.mode = "without";
 
   # Disable automatic reboots, or schedule their eligibility check.
   # nixfleet.services.comin.reboot.enable = false;

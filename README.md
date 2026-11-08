@@ -15,6 +15,7 @@ GitOps configuration management for NixOS hosts using a central Git repository, 
     - [Register the deploy key](#register-the-deploy-key)
     - [Make the bootstrap persistent and hand over to comin](#make-the-bootstrap-persistent-and-hand-over-to-comin)
     - [Verify boot and choose the operating policy](#verify-boot-and-choose-the-operating-policy)
+    - [Cleanup target](#cleanup-target)
 - [Shared configuration and overrides](#shared-configuration-and-overrides)
 - [Deployment and recovery](#deployment-and-recovery)
 - [Validation commands](#validation-commands)
@@ -104,7 +105,9 @@ Add an entry under `nixosConfigurations` in `flake.nix`. Replace the placeholder
 };
 ```
 
-Keep the output name and `hostname` identical. Choose `mainUser` to match the administrator account you intend to use. Select a compatible Nixpkgs input; declare and pin an additional input if the installed release requires one. The [Example Host guide](hosts/example/README.md) explains profile and input selection.
+Keep the output name and `hostname` identical. Choose `mainUser` to match the administrator account you intend to use. Note that the root user should not be used as `mainUser` for security reasons. This concept encourages a regular user and the use of `sudo` instead.
+
+Select a compatible Nixpkgs input; declare and pin an additional input if the installed release requires one. The [Example Host guide](hosts/example/README.md) explains profile and input selection.
 
 Run `just eval`, inspect the changes, then commit and push the complete configuration to `main`, including new files and any lock-file change. The Git remote, trusted SSH server key and shared administrator public key must match the fleet's configuration in the shared comin and user modules.
 
@@ -152,7 +155,6 @@ $ sudo systemctl status comin-ssh-key comin --full --no-pager
 Nov 08 09:26:09 raspi-5zhd comin[95930]: time="2026-11-08T09:26:09+01:00" level=error msg="Pull from remote 'origin' failed: ssh: handshake failed: ssh: disconnect, reason 2: Too many authentication failures"
 ...
 ```
-
 
 ### 6. Register the deploy key
 
@@ -209,7 +211,17 @@ Use `sudo comin status` to verify that the Deployer reports success for that com
 
 Reboot, then check access, required services and `sudo comin status`. Keep the installation backup until this verification succeeds. Subsequent configuration changes are committed and pushed from the development checkout.
 
-Choose the host's ongoing confirmation and reboot policy using the examples in [default.nix](hosts/example/default.nix). To enable the shared automatic reboot behavior after enrollment, remove the explicit `reboot.enable = false` override or set it to `true`. Confirmation-policy changes must still be accepted under the currently active policy. See [deployment](docs/deployment.md) and [reboot management](docs/reboots.md).
+Choose the host's ongoing confirmation and reboot policy using the examples in [default.nix](hosts/example/default.nix). Remove the enrollment-specific `mode = "manual"` override to adopt the shared `"without"` default. To enable the shared automatic reboot behavior after enrollment, remove the explicit `reboot.enable = false` override or set it to `true`. Confirmation-policy changes must still be accepted under the currently active policy. See [deployment](docs/deployment.md) and [reboot management](docs/reboots.md).
+
+### 9. Cleanup target
+
+The `/etc/nixos` contents are now obsolete and could be misleading. Clean it up.
+
+```sh
+sudo tar cf /root/nixos-before-gitops-$(date +%Y%m%d-%H%M%S) /etc/nixos
+sudo rm -fr /etc/nixos/*
+echo "Managed by comin, changes happen through jo.nom.cx/nix/nixfleet" | sudo tee /etc/nixos/README
+```
 
 ## Shared configuration and overrides
 
@@ -229,7 +241,7 @@ Common policy includes Nix command and flake support, automatic garbage collecti
 
 ## Deployment and recovery
 
-Every registered host runs comin. The `main` branch deploys with `switch`; `testing-<hostname>` uses `test` to activate without changing the boot default. Deployments require confirmation by default. Automatic reboot management can run an immediate eligibility check after deployment or defer it to a configured calendar time. Deployment retention and Nix garbage collection manage different parts of the system lifecycle.
+Every registered host runs comin. The `main` branch deploys with `switch`; `testing-<hostname>` uses `test` to activate without changing the boot default. Deployments proceed without confirmation by default; hosts can select manual or delayed automatic confirmation. Automatic reboot management can run an immediate eligibility check after deployment or defer it to a configured calendar time. Deployment retention and Nix garbage collection manage different parts of the system lifecycle.
 
 Protect deployment branches and review configuration changes before publishing. To inspect a host or trigger a fetch:
 

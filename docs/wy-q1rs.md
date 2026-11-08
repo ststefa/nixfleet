@@ -34,7 +34,7 @@ The repository configuration now adopts Elo2's server settings:
 
 The Elo2 alignment was built and activated on Q1RS, and the subsequent reboot, serial login and SSH access were verified. The `rsq1` account uses SSH keys; no password is supplied in Git. The existing mutable root password and root SSH key configuration are preserved.
 
-Both Wyse hosts now disable channel-based automatic upgrades and automatic upgrade reboots in the repository configuration, because deployments use comin and locked flake inputs. Elo2 still requires its initial activation. The repository now prepares comin with automatic per-host key generation and automatic deployment confirmation selected in `hosts/wy-q1rs/default.nix`; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
+Both Wyse hosts now disable channel-based automatic upgrades and automatic upgrade reboots in the repository configuration, because deployments use comin and locked flake inputs. Elo2 still requires its initial activation. The repository now prepares comin with automatic per-host key generation and deployment without confirmation selected by the shared default; see [deployment notes](deployment.md). Its activation and the manual Forgejo deploy-key registration are separate bootstrap steps. The standalone pruning timer is removed when this configuration is activated.
 
 ## Network profile
 

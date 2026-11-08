@@ -5,6 +5,7 @@ let
   nativeSettings = lib.versionAtLeast lib.trivial.release "26.05";
 in
 {
+  # Option aliases: ../../docs/module-options.md#native-options-and-aliases
   imports = map (name:
     lib.mkAliasOptionModule
       [ "nixfleet" "services" "resolved" name ]

@@ -4,6 +4,7 @@ let
   cfg = config.nixfleet.common.firewall;
 in
 {
+  # Option aliases: ../../docs/module-options.md#native-options-and-aliases
   imports = [
     (lib.mkAliasOptionModule
       [ "nixfleet" "common" "firewall" "enable" ]
