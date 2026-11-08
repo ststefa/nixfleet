@@ -138,16 +138,16 @@ sudo nixos-rebuild build --flake "path:$PWD#$fleet_hostname"
 sudo nixos-rebuild test --flake "path:$PWD#$fleet_hostname"
 ```
 
-Test activation changes the running system while leaving the boot default unchanged. Check network addressing, routing, DNS, required services and a second SSH connection using the intended account before proceeding.
+The *test* activation changes the running system while leaving the boot default unchanged.
 
-The key bootstrap runs during activation and generates a stable per-host SSH key.
+Check network addressing, routing, DNS, required services and a second SSH connection using the intended account before proceeding.
 
 ```sh
 systemctl --failed
 sudo systemctl status comin-ssh-key comin --full --no-pager
 ```
 
-Git authentication will fail until its public key is registered in the next step.
+The key bootstrap runs during activation and generates a stable per-host SSH key. Git authentication will fail until its public key is registered in the next step.
 
 ```sh
 $ sudo systemctl status comin-ssh-key comin --full --no-pager
