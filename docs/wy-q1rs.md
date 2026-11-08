@@ -21,7 +21,7 @@ The repository configuration now adopts Elo2's server settings:
 - User and group `rsq1`, with the existing administrator SSH key and wheel access.
 - Passwordless sudo for wheel and a 60-minute authentication timestamp.
 - Domain `heldenzeit.net`, locale `en_GB.UTF-8`, German console keymap and Berlin time.
-- systemd-networkd on `enp1s0`, IPv4 DHCP, IPv6 router advertisements and resolved with DNSSEC `allow-downgrade`. The LAN view of `nom.cx` now has a global negative trust anchor shared by all hosts, replacing the former per-link exception. Other domains keep their existing DNSSEC policy. dhcpcd is disabled.
+- systemd-networkd on `enp1s0`, IPv4 DHCP, IPv6 router advertisements and resolved with DNSSEC `allow-downgrade`. The common network module supplies a per-link `nom.cx` negative trust anchor to the network definitions of both profiles. Other domains keep their existing DNSSEC policy. dhcpcd is disabled.
 - Elo2's system packages, collectd plugins and Prometheus endpoint on TCP 9103,
   locate, and SSH X11 forwarding.
 - Native NixOS Atuin configuration, Bash integration and the existing sync endpoint.
@@ -38,11 +38,11 @@ Both Wyse hosts now disable channel-based automatic upgrades and automatic upgra
 
 ## Network profile
 
-`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides belong in the host network file; reusable examples are in the [example host](../hosts/example/README.md). The `nom.cx` exception is now global in the shared resolved module. See [network profiles and firewall policy](network.md).
+`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides belong in the host network file; reusable examples are in the [example host](../hosts/example/README.md). The `nom.cx` exception is configured per interface by the shared network profile. See [network profiles and firewall policy](network.md).
 
 ## Firewall
 
-Q1RS’s `firewall.nix` enables `nixfleet.common.firewall.nftables.enable` to use the native nftables backend for the NixOS firewall. Existing `networking.firewall` port declarations remain in effect, including service-managed port openings. After activation, inspect the generated rules with `sudo nft list ruleset`.
+The shared firewall module enables nftables for all hosts. Q1RS needs no backend override in its `firewall.nix`. Native `networking.firewall` port declarations remain in effect, including service-managed port openings. After activation, inspect the generated rules with `sudo nft list ruleset`.
 
 ## Host-specific boot and storage
 

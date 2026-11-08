@@ -1,6 +1,8 @@
 { lib, ... }:
 
 {
+  imports = [ ./common.nix ];
+
   nixfleet.common.network.useDHCP = lib.mkDefault false;
 
   systemd.network.networks.enp1s0 = {

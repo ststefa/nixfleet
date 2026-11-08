@@ -1,6 +1,8 @@
 { lib, ... }:
 
 {
+  imports = [ ./common.nix ];
+
   nixfleet.common.network.useNetworkd = lib.mkDefault true;
 
   systemd.network.networks.end0 = {

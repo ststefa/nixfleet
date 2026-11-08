@@ -30,8 +30,7 @@ in
   config = {
     nixfleet.common.firewall = {
       enable = lib.mkDefault true;
-      # Preserve current backends; hosts opt into nftables explicitly.
-      nftables.enable = lib.mkDefault false;
+      nftables.enable = lib.mkDefault true;
     };
     networking.firewall = {
       allowedTCPPorts = cfg.allowedTCPPorts;

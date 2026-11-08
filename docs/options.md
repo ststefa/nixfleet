@@ -38,7 +38,7 @@ Every host created by `mkHost` receives these modules. Put host overrides in its
 | `nixfleet.common.network.useNetworkd` | Boolean | `true` in the Raspberry profile; native default otherwise | Alias of `networking.useNetworkd`. Both profiles use explicit systemd-networkd units. |
 | `nixfleet.common.network.dhcpcd.enable` | Boolean | `false` | Alias of `networking.dhcpcd.enable`. |
 | `nixfleet.common.firewall.enable` | Boolean | `true` | Alias of `networking.firewall.enable`. |
-| `nixfleet.common.firewall.nftables.enable` | Boolean | `false`; Q1RS selects `true` | Alias of `networking.nftables.enable`; backend migration is explicit. |
+| `nixfleet.common.firewall.nftables.enable` | Boolean | `true` | Alias of `networking.nftables.enable`; shared backend default for all hosts. |
 | `nixfleet.common.firewall.allowedTCPPorts` | List of port numbers | `[ 22 80 443 ]` | Common TCP set, merged into native ports alongside service and host contributions. |
 | `nixfleet.common.firewall.allowedUDPPorts` | List of port numbers | `[ ]` | Common UDP set, merged into native ports alongside service and host contributions. |
 
@@ -78,9 +78,9 @@ Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an
 | `nixfleet.services.openssh.settings` | Native OpenSSH settings submodule | `X11Forwarding = true`, `PermitRootLogin = "prohibit-password"`, plus upstream defaults | Configure sshd using native field names and types. Individual fleet fields are overridable defaults. |
 | `nixfleet.services.locate.enable` | Boolean | `true` | Enable the locate database update service. Alias of `services.locate.enable`. |
 | `nixfleet.services.resolved.enable` | Boolean | `true` | Enable systemd-resolved. Alias of `services.resolved.enable`. |
-| `nixfleet.services.resolved.settings` | Native resolved settings subtree, NixOS 26.05 onward | `Resolve.DNSSEC = "allow-downgrade"`, `Resolve.DNSSECNegativeTrustAnchors = [ "nom.cx" ]`, plus upstream defaults | Alias of `services.resolved.settings`; use the native section and field names. |
+| `nixfleet.services.resolved.settings` | Native resolved settings subtree, NixOS 26.05 onward | `Resolve.DNSSEC = "allow-downgrade"`, plus upstream defaults | Alias of `services.resolved.settings`; use the native section and field names. |
 | `nixfleet.services.resolved.dnssec` | `"true"`, `"allow-downgrade"` or `"false"`, NixOS 25.05 only | `"allow-downgrade"` | Alias of the older `services.resolved.dnssec` option; values are strings. |
-| `nixfleet.services.resolved.extraConfig` | Lines of text, NixOS 25.05 only | `DNSSECNegativeTrustAnchors=nom.cx` | Native extra resolver configuration; supplies the global DNSSEC exception on the Pis. |
+| `nixfleet.services.resolved.extraConfig` | Lines of text, NixOS 25.05 only | Empty | Native extra resolver configuration. Interface DNSSEC exceptions belong to networkd. |
 
 The resolved module selects the option interface from the host's pinned Nixpkgs release, independently of `system.stateVersion`. It preserves upstream names rather than inventing a renamed DNSSEC option. On the Wyse hosts, override `nixfleet.services.resolved.settings.Resolve.DNSSEC`; on the pinned Pis, override `nixfleet.services.resolved.dnssec`. Other native service options remain accessible through `services.openssh`, `services.locate` and `services.resolved` without additional aliases. Host-specific SSH authorized keys, serial getty settings and per-link DNS policies remain in their host files.
 
@@ -93,7 +93,7 @@ nixfleet.services.locate.enable = false;
 nixfleet.services.resolved.settings.Resolve.DNSSEC = "no";
 ```
 
-All three services remain enabled unless overridden. The `nom.cx` exception is now global on all four hosts, replacing the former per-link Q1RS setting; other domains keep their DNSSEC policy. See [network profiles and firewall policy](network.md) for ownership, host overrides and the older release's text configuration. Inspect effective values with `just config wy-q1rs nixfleet.services.openssh` or `just config raspi-u5mi nixfleet.services.resolved`.
+All three services remain enabled unless overridden. Both network profiles import `modules/network/common.nix`, which supplies the `nom.cx` exception through a native per-network default for `networkConfig.DNSSECNegativeTrustAnchors`. Additional networkd definitions, including generated DHCP networks, inherit the same default. No global negative trust-anchor file is installed. `DNSSECNegativeTrustAnchors` is not a valid global `resolved.conf` setting. See [network profiles and firewall policy](network.md) for ownership, host overrides and interface DNSSEC exceptions. Inspect effective values with `just config wy-q1rs nixfleet.services.openssh` or `just config raspi-u5mi nixfleet.services.resolved`.
 
 ## Atuin
 

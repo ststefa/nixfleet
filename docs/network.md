@@ -9,21 +9,21 @@
 
 <!-- /TOC -->
 
-`mkHost` imports `modules/common/network.nix` and `modules/common/firewall.nix` for all hosts. Each host explicitly imports its own `network.nix`, which selects a native NixOS profile module. There is no class dispatcher or inheritance framework. NixOS merges the profile defaults and host overrides normally.
+Each host explicitly imports its own `network.nix`, which selects a native NixOS profile module. Both profiles import `modules/network/common.nix` for shared defaults. `mkHost` supplies the independent `modules/common/firewall.nix` module. There is no class dispatcher or inheritance framework. NixOS merges the profile defaults and host overrides normally.
 
 ```text
-modules/common/network.nix        # Domain, networkd and dhcpcd defaults
+modules/network/common.nix        # Domain, networkd, dhcpcd and DNSSEC defaults
 modules/common/firewall.nix       # Firewall policy and common ports
 modules/network/standard.nix      # Wyse Ethernet profile
 modules/network/raspberry.nix     # Pi Ethernet and wireless profile
-modules/services/resolved.nix     # Resolver and fleet-wide DNSSEC exception
+modules/services/resolved.nix     # Resolver service and DNSSEC validation mode
 hosts/<hostname>/network.nix      # Profile import and interface exceptions
 hosts/<hostname>/firewall.nix     # Optional host firewall additions
 ```
 
 ## Shared base and profiles
 
-The base defaults the domain to `heldenzeit.net`, enables systemd-networkd and disables dhcpcd. The exposed domain, `useDHCP`, `useNetworkd` and `dhcpcd.enable` controls are aliases under `nixfleet.common.network`. Interface configuration keeps its native `systemd.network.*` or `networking.wireless.*` names. All profile leaf values are overridable defaults; no architecture or hostname tests select the profile.
+The base defaults the domain to `heldenzeit.net`, enables systemd-networkd and disables dhcpcd. The exposed domain, `useDHCP`, `useNetworkd` and `dhcpcd.enable` controls are aliases under `nixfleet.common.network`. Interface configuration keeps its native `systemd.network.*` or `networking.wireless.*` names. Profile scalar values are overridable defaults; no architecture or hostname tests select the profile. The common module extends the native per-network submodule with a DNSSEC exception default, so it also applies to automatically generated DHCP network definitions without knowing their names.
 
 | Profile | Hosts | Preserved policy |
 | --- | --- | --- |
@@ -55,13 +55,42 @@ The static example retains IPv6 router advertisements. Adjust the addresses for 
 
 ## DNSSEC and nom.cx
 
-The internal view of `nom.cx` fails validation against its public DNSSEC chain. The exception now applies globally on all four hosts, independently of their interface names or profile. Other domains retain `allow-downgrade`. Q1RS's former per-link exception is removed in favor of the shared global setting.
+The internal view of `nom.cx` fails validation against its public DNSSEC chain. The shared `modules/network/common.nix` module defaults `networkConfig.DNSSECNegativeTrustAnchors` to `[ "nom.cx" ]` for every native networkd network definition. This covers the profile interfaces, host-specific WLAN definitions and the automatically generated DHCP networks. The exception therefore applies to all networkd-managed DNS interfaces on all four hosts. Other domains retain `allow-downgrade`, and systemd's built-in private-zone exceptions remain intact.
 
-On NixOS 26.05, the resolved module defaults `nixfleet.services.resolved.settings.Resolve.DNSSECNegativeTrustAnchors` to `[ "nom.cx" ]`. On pinned NixOS 25.05, the same setting is emitted through the native `extraConfig` option, exposed as `nixfleet.services.resolved.extraConfig`. Its default text is `DNSSECNegativeTrustAnchors=nom.cx`. Replacing that text replaces the fleet fragment; preserve the line when adding other settings. The `dnssec`/`settings.Resolve.DNSSEC` version distinction remains documented in the [option reference](options.md).
+`DNSSECNegativeTrustAnchors=` is a per-interface networkd setting supported on both NixOS releases. It belongs under `systemd.network.networks.<name>.networkConfig`, not in `resolved.conf`. The shared resolved module configures the resolver's DNSSEC mode; the network profiles import the common interface policy. No global `.negative` file or copied systemd exception list is required. See [systemd.network](https://freedesktop.org/software/systemd/man/latest/systemd.network.html#DNSSECNegativeTrustAnchors=).
+
+Host additions or replacements use native interface options. A normal assignment replaces the profile's default list, so retain `nom.cx` when adding another exception:
+
+```nix
+systemd.network.networks.enp1s0.networkConfig.DNSSECNegativeTrustAnchors = [
+  "nom.cx"
+  "example.net"
+];
+```
+
+Additional `systemd.network.networks` definitions inherit the same default, including new wireless or VPN network units. Interfaces managed outside networkd require their own corresponding policy. See the [Example Host network module](../hosts/example/network.nix) for native host overrides.
+
+After deployment, inspect the actual DNS interface and verify resolution:
+
+```sh
+resolvectl nta enp1s0
+resolvectl query jo.nom.cx
+```
+
+If Git access is blocked before the declaration can be deployed, restore it temporarily:
+
+```sh
+sudo resolvectl nta enp1s0 nom.cx
+sudo resolvectl flush-caches
+resolvectl query jo.nom.cx
+sudo comin fetch
+```
+
+Use the host's actual DNS interface. The runtime command is a bootstrap aid; the network profile supplies the persistent setting after activation.
 
 ## Firewall ownership
 
-The firewall is enabled by default. To preserve existing backends, `nixfleet.common.firewall.nftables.enable` defaults to `false`; Q1RS explicitly selects `true` in its `firewall.nix`. No other host is migrated to nftables by this extraction.
+The firewall and nftables backend are enabled by default for every host. `nixfleet.common.firewall.nftables.enable` defaults to `true`, independently of the network profile. A host can explicitly override this default; see the Example Host. Service-managed openings and the common port policy still use native `networking.firewall` options.
 
 The fleet TCP set defaults to `[ 22 80 443 ]`, and the UDP set to `[ ]`. These two fleet lists are real options rather than aliases, so a host can replace the common set without suppressing additive native service contributions:
 
@@ -72,7 +101,7 @@ networking.firewall.allowedTCPPorts = [ 8080 ];
 
 The example removes port 80 from the common set and adds port 8080. Service-managed openings, including SSH, collectd's 9103 and comin's 4243, still merge normally. An empty fleet list does not close ports opened by other modules. Use the owning service's settings when changing its port exposure.
 
-Both Pi `firewall.nix` files retain TCP 6443 and UDP 8472 for the existing k3s/flannel policy. These rules are separate from the network profiles; importing a Raspberry network profile does not itself open k3s ports. Elo2 needs no host firewall file because it currently has no additions to the shared policy.
+Both Pi `firewall.nix` files retain TCP 6443 and UDP 8472 for the existing k3s/flannel policy. These rules are separate from the network profiles; importing a Raspberry network profile does not itself open k3s ports. A host without additional firewall policy can omit its firewall file or leave an empty module.
 
 ## Validation
 
@@ -84,4 +113,4 @@ just config wy-q1rs networking.firewall
 just config raspi-5zhd nixfleet.services.resolved
 ```
 
-After deployment, verify interface addressing, routes, DNS and the active firewall backend on each host. A local evaluation checks generated configuration; it does not prove remote connectivity or successful activation. The only intended runtime change in this extraction is the fleet-wide, global `nom.cx` exception.
+After deployment, verify interface addressing, routes, DNS and the active nftables ruleset with `sudo nft list ruleset`. A local evaluation checks generated configuration; it does not prove remote connectivity or successful activation.

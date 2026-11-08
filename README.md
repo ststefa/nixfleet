@@ -42,9 +42,9 @@ hosts/<hostname>/
   network.nix                   # Network profile and interface exceptions
   firewall.nix                  # Optional host firewall policy
 modules/
-  common/                       # Users, packages, Nix, locale, network and firewall
+  common/                       # Users, packages, Nix, locale and firewall
   boot/                         # Shared boot defaults and hardware profiles
-  network/                      # standard and raspberry network profiles
+  network/                      # Shared network defaults and interface profiles
   services/                     # Service configuration and reboot management
 docs/                           # Option reference and operating procedures
 tests/                          # Isolated comin reboot tests
@@ -113,7 +113,7 @@ The first activation uses a source copy so the target does not need a working co
 
 ```sh
 git archive --format=tar.gz --output=/tmp/nixfleet-bootstrap.tar.gz HEAD
-scp /tmp/nixfleet-bootstrap.tar.gz '<username>@<address>:nixfleet-bootstrap.tar.gz'
+scp /tmp/nixfleet-bootstrap.tar.gz '<username>@<address>:'
 ```
 
 On the target, extract it into a new directory:
@@ -121,8 +121,7 @@ On the target, extract it into a new directory:
 ```sh
 mkdir ~/nixfleet-bootstrap
 tar -xzf ~/nixfleet-bootstrap.tar.gz -C ~/nixfleet-bootstrap
-cd ~/nixfleet-bootstrap
-fleet_hostname='<hostname>'
+fleet_hostname=$(hostname -s);echo $fleet_hostname
 ```
 
 ### 5. Build and test on the target
@@ -149,7 +148,7 @@ On the target:
 sudo cat /var/lib/comin/ssh/id_ed25519.pub
 ```
 
-Register this public key as a read-only deploy key on the fleet repository in Forgejo. Keep the private key on the host. The host does not need a Forgejo API token. See [deploy-key bootstrap](docs/deployment.md#automatic-deploy-key-bootstrap).
+Register this public key as a read-only deploy key on the fleet repository in the git server. Keep the private key on the host. The host does not need the git server API token. See [deploy-key bootstrap](docs/deployment.md#automatic-deploy-key-bootstrap).
 
 ### 7. Make the bootstrap persistent and hand over to comin
 
@@ -179,7 +178,7 @@ Use `sudo comin status` to verify that the Deployer reports success for that com
 
 ### 8. Verify boot and choose the operating policy
 
-Reboot deliberately, then check access, required services and `sudo comin status`. Keep the installation backup until this verification succeeds. Subsequent configuration changes are committed and pushed from the development checkout.
+Reboot, then check access, required services and `sudo comin status`. Keep the installation backup until this verification succeeds. Subsequent configuration changes are committed and pushed from the development checkout.
 
 Choose the host's ongoing confirmation and reboot policy using the examples in [default.nix](hosts/example/default.nix). To enable the shared automatic reboot behavior after enrollment, remove the explicit `reboot.enable = false` override or set it to `true`. Confirmation-policy changes must still be accepted under the currently active policy. See [deployment](docs/deployment.md) and [reboot management](docs/reboots.md).
 
@@ -197,7 +196,7 @@ environment.systemPackages = [ pkgs.neovim ];
 nixfleet.services.openssh.settings.X11Forwarding = false;
 ```
 
-Common policy includes Nix command and flake support, automatic garbage collection, locale and sudo settings. Boot profiles configure UEFI, kernel and loader defaults. Network profiles configure interfaces, DHCP, IPv6 and wireless settings. Firewall policy is separate, and service-owned port openings stay with their service modules. Atuin supplies shell history integration; collectd supplies monitoring with explicit network-online dependencies. The [Example Host](hosts/example/README.md) groups overrides by responsibility.
+Common policy includes Nix command and flake support, automatic garbage collection, locale and sudo settings. Boot profiles configure UEFI, kernel and loader defaults. Network profiles configure interfaces, DHCP, IPv6 and wireless settings. Firewall policy is separate and uses nftables by default on every host; service-owned port openings stay with their service modules. Atuin supplies shell history integration; collectd supplies monitoring with explicit network-online dependencies. The [Example Host](hosts/example/README.md) groups overrides by responsibility.
 
 ## Deployment and recovery
 

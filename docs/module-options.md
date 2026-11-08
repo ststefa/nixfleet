@@ -20,7 +20,7 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | `modules/common/i18n.nix` | `nixfleet.common.i18n.defaultLocale` |
 | `modules/common/console.nix` | `nixfleet.common.console.font`, `.keyMap`, `.useXkbConfig` |
 | `modules/common/nix.nix` | `nixfleet.common.nix.gc.automatic`, `.dates`, `.persistent`, `.options` |
-| `modules/common/network.nix` | `nixfleet.common.network.domain`, `.useDHCP`, `.useNetworkd`, `.dhcpcd.enable` |
+| `modules/network/common.nix` | `nixfleet.common.network.domain`, `.useDHCP`, `.useNetworkd`, `.dhcpcd.enable` |
 | `modules/common/firewall.nix` | `nixfleet.common.firewall.enable`, `.nftables.enable`, `.allowedTCPPorts`, `.allowedUDPPorts` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/collectd.nix` | `nixfleet.services.collectd.enable`, `.buildMinimalPackage`, `.extraConfig`, `.plugins` |
@@ -89,7 +89,7 @@ The shared fleet module supplies `manual` as an overridable default. Q1RS select
 
 Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are deliberate parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.
 
-The OpenSSH module deliberately exposes the complete native `settings` subtree and supplies defaults only for `X11Forwarding` and `PermitRootLogin`. The resolved module likewise exposes the native `settings` subtree on 26.05, where it defaults `Resolve.DNSSEC` and the global `nom.cx` exception; on the pinned 25.05 hosts it exposes native `dnssec` and `extraConfig` fields instead. Service options outside these selected controls retain their original native paths. See the [service option reference](options.md#openssh-locate-and-resolved).
+The OpenSSH module deliberately exposes the complete native `settings` subtree and supplies defaults only for `X11Forwarding` and `PermitRootLogin`. The resolved module likewise exposes the native `settings` subtree on 26.05, where it defaults `Resolve.DNSSEC`; on the pinned 25.05 hosts it exposes native `dnssec` and `extraConfig` fields instead. Both network profiles import `modules/network/common.nix`, which supplies a native per-network submodule default for `networkConfig.DNSSECNegativeTrustAnchors` on both releases. Generated DHCP networks inherit the default as well. The existing `nixfleet.common.network.*` aliases keep their public names despite the implementation move. Service options outside these selected controls retain their original native paths. See the [service option reference](options.md#openssh-locate-and-resolved).
 
 Network profiles under `modules/network/` have no separate options or selection mechanism: each host imports `standard.nix` or `raspberry.nix` explicitly. Profile overrides use native interface options. Firewall fleet port lists are real options so replacing the fleet defaults does not discard service-managed openings at the native firewall path. See [network profiles and firewall policy](network.md).
 

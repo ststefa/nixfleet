@@ -56,14 +56,11 @@
   # nixfleet.services.locate.enable = false;
   # nixfleet.services.resolved.enable = false;
 
-  # NixOS 26.05 resolver overrides; nom.cx is exempted globally by default.
+  # NixOS 26.05 resolver overrides; domain exceptions belong in network.nix.
   # nixfleet.services.resolved.settings.Resolve.DNSSEC = "no";
   # nixfleet.services.resolved.settings.Resolve.DNSOverTLS = "opportunistic";
-  # Add another domain while retaining the nom.cx exception:
-  # nixfleet.services.resolved.settings.Resolve.DNSSECNegativeTrustAnchors = [ "nom.cx" "example.net" ];
   # On the pinned NixOS 25.05 Pis use the older native API instead:
   # nixfleet.services.resolved.dnssec = "false";
-  # nixfleet.services.resolved.extraConfig = "DNSSECNegativeTrustAnchors=nom.cx example.net";
 
   # Atuin defaults and nested settings can be overridden individually.
   # nixfleet.services.atuin.package = unstable.atuin;

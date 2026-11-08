@@ -29,7 +29,6 @@
         };
         modules = [
           ./modules/common/nix.nix
-          ./modules/common/network.nix
           ./modules/common/firewall.nix
           ./modules/common/timeZone.nix
           ./modules/common/i18n.nix

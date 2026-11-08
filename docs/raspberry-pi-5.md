@@ -14,7 +14,7 @@ Both hosts reported NixOS 25.05 at revision `ac62194c3917d5f474c1a844b6fd6da2db9
 | comin deployment confirmation | Manual | Manual |
 | Automatic garbage collection | Enabled daily at 04:00, seven-day policy | Enabled daily at 04:00, seven-day policy |
 
-Both hosts configure `end0` with MTU 1400 and enable Wi-Fi using an external secrets file. Filesystem UUIDs and generated initrd module lists remain host-specific. Both now import the shared `raspberry.nix` network profile through their host `network.nix`. U5MI retains its explicit `wlan0` unit; 5ZHD retains its absence. k3s/flannel port declarations are kept separately in host `firewall.nix` files. The global `nom.cx` DNSSEC exception now applies to both Pis as well. See [network profiles and firewall policy](network.md).
+Both hosts configure `end0` with MTU 1400 and enable Wi-Fi using an external secrets file. Filesystem UUIDs and generated initrd module lists remain host-specific. Both now import the shared `raspberry.nix` network profile through their host `network.nix`. U5MI retains its explicit `wlan0` unit; 5ZHD retains its absence. k3s/flannel port declarations are kept separately in host `firewall.nix` files. The common network module sets the per-link `nom.cx` DNSSEC exception on all networkd definitions, including WLAN and generated DHCP networks. See [network profiles and firewall policy](network.md).
 
 The shared `modules/common/nix.nix` module now enables automatic GC on both Pis, including U5MI where it was previously disabled. The common daily schedule is 04:00 with persistent timers and `--delete-older-than 7d`. Hosts can override these defaults through `nixfleet.common.nix.gc.*`.
 

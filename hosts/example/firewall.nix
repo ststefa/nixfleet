@@ -1,6 +1,6 @@
 {
-  # Choose the backend independently of the network profile.
-  # nixfleet.common.firewall.nftables.enable = true;
+  # nftables is the fleet default, independently of the network profile.
+  # nixfleet.common.firewall.nftables.enable = false;
   # nixfleet.common.firewall.enable = false;
 
   # Replace the common port sets; service-owned openings still merge normally.
