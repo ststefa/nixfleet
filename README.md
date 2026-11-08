@@ -18,6 +18,7 @@ GitOps configuration management for NixOS hosts using a central Git repository, 
 - [Shared configuration and overrides](#shared-configuration-and-overrides)
 - [Deployment and recovery](#deployment-and-recovery)
 - [Validation commands](#validation-commands)
+- [Further documentation](#further-documentation)
 
 <!-- /TOC -->
 
@@ -126,19 +127,32 @@ fleet_hostname=$(hostname -s);echo $fleet_hostname
 
 ### 5. Build and test on the target
 
+Building on the target supplies the matching Linux platform; a configured remote builder can also perform the build.
+
 ```sh
+cd nixfleet-bootstrap/
 sudo nixos-rebuild build --flake "path:$PWD#$fleet_hostname"
 sudo nixos-rebuild test --flake "path:$PWD#$fleet_hostname"
 ```
 
-Building on the target supplies the matching Linux platform; a configured remote builder can also perform the build. Test activation changes the running system while leaving the boot default unchanged. Check network addressing, routing, DNS, required services and a second SSH connection using the intended account before proceeding.
+Test activation changes the running system while leaving the boot default unchanged. Check network addressing, routing, DNS, required services and a second SSH connection using the intended account before proceeding.
+
+The key bootstrap runs during activation and generates a stable per-host SSH key.
 
 ```sh
 systemctl --failed
-sudo systemctl status comin-ssh-key comin --no-pager
+sudo systemctl status comin-ssh-key comin --full --no-pager
 ```
 
-The key bootstrap runs during activation and generates a stable per-host SSH key. Git authentication can fail until its public key is registered in the next step.
+Git authentication will fail until its public key is registered in the next step.
+
+```sh
+$ sudo systemctl status comin-ssh-key comin --full --no-pager
+...
+Nov 08 09:26:09 raspi-5zhd comin[95930]: time="2026-11-08T09:26:09+01:00" level=error msg="Pull from remote 'origin' failed: ssh: handshake failed: ssh: disconnect, reason 2: Too many authentication failures"
+...
+```
+
 
 ### 6. Register the deploy key
 
@@ -151,6 +165,17 @@ sudo cat /var/lib/comin/ssh/id_ed25519.pub
 Register this public key as a read-only deploy key on the fleet repository in the git server. Keep the private key on the host. The host does not need the git server API token. See [deploy-key bootstrap](docs/deployment.md#automatic-deploy-key-bootstrap).
 
 ### 7. Make the bootstrap persistent and hand over to comin
+
+Validate that comin now connects and pulls from the git server.
+
+```sh
+$ sudo systemctl status comin-ssh-key comin --full --no-pager
+...
+Nov 08 09:27:10 raspi-5zhd comin[95930]: time="2026-11-08T09:27:10+01:00" level=info msg="New commits have been fetched from 'ssh://forgejo@jo.nom.cx/nix/nixfleet.git'"
+...
+Nov 08 09:27:41 raspi-5zhd comin[95930]: time="2026-11-08T09:27:41+01:00" level=info msg="confirmer: generation 05358feb-9460-4457-bdfa-2becdfbc02a8 has been submitted"
+...
+```
 
 After validating the test activation, use the same source directory on the target:
 
@@ -170,8 +195,12 @@ sudo comin confirmation show
 Once the intended deployment is awaiting confirmation, accept it:
 
 ```sh
+sudo journalctl -fu comin &
 sudo comin confirmation accept
-sudo journalctl -fu comin
+# observe the process, then kill the tail
+# ...
+# Nov 08 09:32:12 raspi-5zhd comin[95930]: time="2026-11-08T09:32:12+01:00" level=info msg="store: adding to the list 'deployments successful' the deployment 2f028627-f3df-4211-b6c8-050abfcc2c95"
+kill %%
 ```
 
 Use `sudo comin status` to verify that the Deployer reports success for that commit. A successful build alone does not mean it has been activated. Comin maintains its own system profile and deployment history; the bootstrap source directory is not its managed checkout.
@@ -224,3 +253,17 @@ Run these from the repository root. `just` lists the available recipes.
 | `just config '<hostname>' '<configtree>'` | Inspect an evaluated configuration subtree as JSON. |
 
 Local tooling requires Nix and Just; configuration inspection also requires jq. Nix provides check dependencies from the pinned input. Comin deployments do not automatically execute these checks; run them before publishing changes. See [validation details](docs/deployment.md#validation-commands).
+
+## Further documentation
+
+- [Example Host](hosts/example/README.md): Host template, profile selection, hardware placeholders and commented override examples.
+- [Option reference](docs/options.md): Public fleet options, types, defaults and configuration examples.
+- [Module conventions](docs/module-options.md): Module responsibilities, option namespaces, aliases and NixOS merge behavior.
+- [Deployment](docs/deployment.md): Deploy-key bootstrap, Git branches, confirmation, retention and local emergency procedures.
+- [Boot profiles](docs/boot.md): Shared UEFI defaults, boot profiles, kernel settings and bootloader installation.
+- [Network and firewall](docs/network.md): Network profiles, interface overrides, firewall policy and DNSSEC exceptions.
+- [Automatic reboots](docs/reboots.md): Reboot eligibility, immediate or scheduled checks, disabling reboots and tests.
+- [Atuin](docs/atuin.md): Shell history integration, package selection, release compatibility and configuration files.
+- [Collectd](docs/collectd.md): Monitoring plugins, Prometheus endpoint and systemd network-online dependencies.
+- [Raspberry Pi 5](docs/raspberry-pi-5.md): Hardware-specific kernel, firmware, storage and network requirements.
+- [Device-specific installation reference](docs/wy-q1rs.md): Storage layout, UEFI boot, serial-console configuration and installation validation.

@@ -27,7 +27,7 @@ The `comin-ssh-key.service` oneshot runs before, and is required by, comin. It:
 
 1. Creates `/var/lib/comin/ssh` with mode 0700.
 2. Generates an Ed25519 private key only if it does not exist.
-3. Preserves an existing private key and derives its public key.
+3. Preserves an existing private key and derives its public key with exactly one `comin@<hostname>` comment, replacing any stored or duplicated comment in the public-key file.
 4. Uses mode 0600 for the private key and 0644 for its public counterpart.
 5. Fails instead of replacing an invalid or encrypted existing private key.
 
