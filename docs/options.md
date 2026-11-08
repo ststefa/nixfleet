@@ -3,6 +3,7 @@
 <!-- TOC -->
 
 - [Common settings](#common-settings)
+- [Shell configuration](#shell-configuration)
 - [OpenSSH, locate and resolved](#openssh-locate-and-resolved)
 - [Atuin](#atuin)
 - [Collectd](#collectd)
@@ -69,6 +70,17 @@ Unlike the scalar defaults, this fragment is an ordinary additive definition wit
 The shared package module defines the package set in [modules/common/packages.nix](../modules/common/packages.nix). Excluding a package does not disable related services or remove packages added elsewhere. Additional native sudo, locale and console options remain available through their original namespaces; the common aliases cover only the fields listed above.
 
 Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an explicit seven-day policy on the Wyse hosts, which previously passed no extra GC arguments. Setting `nixfleet.common.nix.gc.automatic = false` disables the timer. Comin's deployment retention is a separate policy; GC cannot delete store paths still protected by GC roots. The common Nix module also enables `nix-command` and `flakes` directly under `nix.settings.experimental-features`; hosts can add features through that native list.
+
+## Shell configuration
+
+| Option | Type | Fleet default | Meaning |
+| --- | --- | --- | --- |
+| `nixfleet.common.shell.shellAliases` | Attribute set of strings, paths or null | `la`, `..` and `...`, plus native and service contributions | Alias of `environment.shellAliases`. Override individual keys; use null to disable an alias. |
+| `nixfleet.common.shell.shellInit` | Lines of text | Native contributions | Alias of `environment.shellInit`; portable shell initialization. |
+| `nixfleet.common.shell.interactiveShellInit` | Lines of text | Native contributions | Alias of `environment.interactiveShellInit`; interactive-shell functions and setup. |
+| `nixfleet.common.shell.loginShellInit` | Lines of text | Native contributions | Alias of `environment.loginShellInit`; login-shell setup. |
+
+Hosts and service modules contribute to the same settings. Common and collectd alias values are per-key defaults; unrelated keys merge, normal host assignments override defaults, and text hooks merge as lines. Collectd contributes `collectd-status` and `collectd-logs` only when enabled. See [shared shell configuration](shell.md) for native integration, ordering and examples.
 
 ## OpenSSH, locate and resolved
 

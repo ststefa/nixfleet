@@ -7,7 +7,7 @@ The defaults come from the modules assembled by `mkHost`. Commented assignments 
 | File | Purpose |
 | --- | --- |
 | `default.nix` | Host entry point, confirmation and reboot examples |
-| `configuration.nix` | Common settings, packages, primary user, GC and service overrides |
+| `configuration.nix` | Common settings, shell aliases and functions, packages, primary user, GC and service overrides |
 | `boot.nix` | Boot profile and hardware imports, kernel, loader and serial-console examples |
 | `network.nix` | Network profile selection, static addressing and Pi alternatives |
 | `firewall.nix` | Backend selection and additive or replacement port policies |

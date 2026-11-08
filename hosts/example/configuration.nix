@@ -21,6 +21,21 @@
   # nixfleet.common.sudo.wheelNeedsPassword = true;
   # nixfleet.common.sudo.extraConfig = "Defaults passwd_timeout=5";
 
+  # Host aliases merge with common and service-provided aliases.
+  # nixfleet.common.shell.shellAliases = {
+  #   host-status = "systemctl --failed";
+  #   la = "ls -lah";
+  #   collectd-logs = "sudo journalctl -u collectd.service -n 100 --no-pager";
+  #   "..." = null;
+  # };
+  # Use portable sh syntax in the common initialization hooks.
+  # nixfleet.common.shell.interactiveShellInit = ''
+  #   mkcd() {
+  #     mkdir -p -- "$1" && cd -- "$1"
+  #   }
+  # '';
+  # nixfleet.common.shell.loginShellInit = "umask 027";
+
   # Add packages normally; exclude only from the shared fleet package set.
   # environment.systemPackages = [ pkgs.hello ];
   # nixfleet.common.packages.exclude = [ pkgs.age pkgs.vim ];

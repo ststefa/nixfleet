@@ -3,6 +3,7 @@
 <!-- TOC -->
 
 - [Fleet options](#fleet-options)
+- [Shell aliases](#shell-aliases)
 - [Systemd startup ordering](#systemd-startup-ordering)
 
 <!-- /TOC -->
@@ -22,6 +23,10 @@ nixfleet.services.collectd.enable = false;
 ```
 
 The collectd-specific network dependencies and TCP 9103 opening are then omitted as well. Another module can still explicitly open that port. Other native collectd options remain available through `services.collectd`; this is not an alias of the entire upstream namespace.
+
+## Shell aliases
+
+While enabled, collectd also contributes `collectd-status` (`systemctl status collectd.service`) and `collectd-logs` (`sudo journalctl -u collectd.service -f`) through `nixfleet.common.shell.shellAliases`. Each is an overridable default and can be disabled with null. The aliases disappear when collectd is disabled unless another module defines them. See [shared shell configuration](shell.md).
 
 ## Systemd startup ordering
 

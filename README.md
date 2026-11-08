@@ -239,6 +239,8 @@ nixfleet.services.openssh.settings.X11Forwarding = false;
 
 Common policy includes Nix command and flake support, automatic garbage collection, locale and sudo settings. Boot profiles configure UEFI, kernel and loader defaults. Network profiles configure interfaces, DHCP, IPv6 and wireless settings. Firewall policy is separate and uses nftables by default on every host; service-owned port openings stay with their service modules. Atuin supplies shell history integration; collectd supplies monitoring with explicit network-online dependencies. The [Example Host](hosts/example/README.md) groups overrides by responsibility.
 
+Shared shell configuration exposes `nixfleet.common.shell.shellAliases` and initialization hooks for host and service contributions. Alias keys merge, individual defaults can be overridden or disabled, and services own their related shortcuts. See [shell configuration](docs/shell.md) and the Example Host for aliases and shell functions.
+
 ## Deployment and recovery
 
 Every registered host runs comin. The `main` branch deploys with `switch`; `testing-<hostname>` uses `test` to activate without changing the boot default. Deployments proceed without confirmation by default; hosts can select manual or delayed automatic confirmation. Automatic reboot management can run an immediate eligibility check after deployment or defer it to a configured calendar time. Deployment retention and Nix garbage collection manage different parts of the system lifecycle.
@@ -271,6 +273,7 @@ Local tooling requires Nix and Just; configuration inspection also requires jq. 
 - [Example Host](hosts/example/README.md): Host template, profile selection, hardware placeholders and commented override examples.
 - [Option reference](docs/options.md): Public fleet options, types, defaults and configuration examples.
 - [Module conventions](docs/module-options.md): Module responsibilities, option namespaces, aliases and NixOS merge behavior.
+- [Shell configuration](docs/shell.md): Shared aliases, initialization hooks, shell functions and contributions from hosts or services.
 - [Deployment](docs/deployment.md): Deploy-key bootstrap, Git branches, confirmation, retention and local emergency procedures.
 - [Boot profiles](docs/boot.md): Shared UEFI defaults, boot profiles, kernel settings and bootloader installation.
 - [Network and firewall](docs/network.md): Network profiles, interface overrides, firewall policy and DNSSEC exceptions.

@@ -13,6 +13,11 @@
   # Deploy automatically unless a host explicitly requires confirmation.
   nixfleet.services.comin.deployConfirmer.mode = lib.mkDefault "without";
 
+  nixfleet.common.shell.shellAliases = lib.mapAttrs (_: lib.mkDefault) {
+    cost = "sudo comin status";
+    colo = "sudo journalctl -fu comin";
+  };
+
   programs.ssh.knownHosts."jo.nom.cx" = {
     hostNames = [ "jo.nom.cx" ];
     publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMh50PXcm92lXcxtX7HY0OEwk7r1TWkcNKrHDDH0r+Bn";

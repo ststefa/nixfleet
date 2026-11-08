@@ -15,6 +15,7 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | Module | Public fleet options |
 | --- | --- |
 | `modules/common/packages.nix` | `nixfleet.common.packages.exclude` |
+| `modules/common/shell.nix` | `nixfleet.common.shell.shellAliases`, `.shellInit`, `.interactiveShellInit`, `.loginShellInit` |
 | `modules/common/sudo.nix` | `nixfleet.common.sudo.enable`, `.wheelNeedsPassword`, `.extraConfig` |
 | `modules/common/timeZone.nix` | `nixfleet.common.timeZone` |
 | `modules/common/i18n.nix` | `nixfleet.common.i18n.defaultLocale` |
