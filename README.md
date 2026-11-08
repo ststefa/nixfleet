@@ -1,5 +1,7 @@
 # nixfleet
 
+Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+
 GitOps configuration management for NixOS hosts using a central Git repository, a Nix flake and native NixOS modules. Hosts build and activate configurations through comin's pull-based deployment. The fleet supports `x86_64-linux` and `aarch64-linux`, per-host Nixpkgs inputs, shared defaults and independent boot and network profiles.
 
 <!-- TOC -->
@@ -29,7 +31,7 @@ GitOps configuration management for NixOS hosts using a central Git repository, 
 
 Shared modules define operating-system policy and services. Boot and network profiles supply reusable defaults for hardware or interface families. Host files select profiles and provide exceptions through the normal NixOS module merge rules. The shared user module creates the primary user, its group, wheel membership and administrator SSH key. Services include comin, OpenSSH, resolved, locate, Atuin and collectd.
 
-Flake inputs are pinned in `flake.lock`. Commit the lock file with configuration changes and update release inputs deliberately. Keep each system's `system.stateVersion` at its installation compatibility value when changing Nixpkgs versions.
+Flake inputs are pinned in `flake.lock`. Commit the lock file with configuration changes and update release inputs. Keep each system's `system.stateVersion` at its installation compatibility value when changing Nixpkgs versions.
 
 ## Repository layout
 
@@ -152,7 +154,7 @@ The key bootstrap runs during activation and generates a stable per-host SSH key
 ```sh
 $ sudo systemctl status comin-ssh-key comin --full --no-pager
 ...
-Nov 08 09:26:09 raspi-5zhd comin[95930]: time="2026-11-08T09:26:09+01:00" level=error msg="Pull from remote 'origin' failed: ssh: handshake failed: ssh: disconnect, reason 2: Too many authentication failures"
+Nov 08 09:26:09 <hostname> comin[95930]: time="2026-11-08T09:26:09+01:00" level=error msg="Pull from remote 'origin' failed: ssh: handshake failed: ssh: disconnect, reason 2: Too many authentication failures"
 ...
 ```
 
@@ -173,9 +175,9 @@ Validate that comin now connects and pulls from the git server.
 ```sh
 $ sudo systemctl status comin-ssh-key comin --full --no-pager
 ...
-Nov 08 09:27:10 raspi-5zhd comin[95930]: time="2026-11-08T09:27:10+01:00" level=info msg="New commits have been fetched from 'ssh://forgejo@jo.nom.cx/nix/nixfleet.git'"
+Nov 08 09:27:10 <hostname> comin[95930]: time="2026-11-08T09:27:10+01:00" level=info msg="New commits have been fetched from 'ssh://git@git.example.org/nix/nixfleet.git'"
 ...
-Nov 08 09:27:41 raspi-5zhd comin[95930]: time="2026-11-08T09:27:41+01:00" level=info msg="confirmer: generation 05358feb-9460-4457-bdfa-2becdfbc02a8 has been submitted"
+Nov 08 09:27:41 <hostname> comin[95930]: time="2026-11-08T09:27:41+01:00" level=info msg="confirmer: generation 05358feb-9460-4457-bdfa-2becdfbc02a8 has been submitted"
 ...
 ```
 
@@ -201,7 +203,7 @@ sudo journalctl -fu comin &
 sudo comin confirmation accept
 # observe the process, then kill the tail
 # ...
-# Nov 08 09:32:12 raspi-5zhd comin[95930]: time="2026-11-08T09:32:12+01:00" level=info msg="store: adding to the list 'deployments successful' the deployment 2f028627-f3df-4211-b6c8-050abfcc2c95"
+# Nov 08 09:32:12 <hostname> comin[95930]: time="2026-11-08T09:32:12+01:00" level=info msg="store: adding to the list 'deployments successful' the deployment 2f028627-f3df-4211-b6c8-050abfcc2c95"
 kill %%
 ```
 
@@ -220,7 +222,7 @@ The `/etc/nixos` contents are now obsolete and could be misleading. Clean it up.
 ```sh
 sudo tar cf /root/nixos-before-gitops-$(date +%Y%m%d-%H%M%S) /etc/nixos
 sudo rm -fr /etc/nixos/*
-echo "Managed by comin, changes happen through jo.nom.cx/nix/nixfleet" | sudo tee /etc/nixos/README
+echo "Managed by comin, changes happen through git.example.org/nix/nixfleet" | sudo tee /etc/nixos/README
 ```
 
 ## Shared configuration and overrides
@@ -275,6 +277,7 @@ Local tooling requires Nix and Just; configuration inspection also requires jq. 
 - [Module conventions](docs/module-options.md): Module responsibilities, option namespaces, aliases and NixOS merge behavior.
 - [Shell configuration](docs/shell.md): Shared aliases, initialization hooks, shell functions and contributions from hosts or services.
 - [Deployment](docs/deployment.md): Deploy-key bootstrap, Git branches, confirmation, retention and local emergency procedures.
+- [Troubleshooting](docs/troubleshooting.md): DNS-blocked fetches, interrupted switches, unavailable comin RPC and deployment-state recovery.
 - [Boot profiles](docs/boot.md): Shared UEFI defaults, boot profiles, kernel settings and bootloader installation.
 - [Network and firewall](docs/network.md): Network profiles, interface overrides, firewall policy and DNSSEC exceptions.
 - [Automatic reboots](docs/reboots.md): Reboot eligibility, immediate or scheduled checks, disabling reboots and tests.

@@ -6,12 +6,12 @@
   ];
 
   # Common network controls retain native option names.
-  # nixfleet.common.network.domain = "example.net";
+  # nixfleet.common.network.domain = "example.org";
   # nixfleet.common.network.dhcpcd.enable = false;
 
   # DNSSEC exceptions belong to the interface's networkConfig on both releases.
-  # All networkd units inherit nom.cx; retain it when replacing the default list.
-  # systemd.network.networks.enp1s0.networkConfig.DNSSECNegativeTrustAnchors = [ "nom.cx" "example.net" ];
+  # Retain required fleet exceptions when replacing the default list.
+  # systemd.network.networks.enp1s0.networkConfig.DNSSECNegativeTrustAnchors = [ "example.org" ];
 
   # Static IPv4 alternative for the standard profile: use this complete block.
   # IPv6 router advertisements remain enabled unless overridden separately.
@@ -29,7 +29,7 @@
 
   # Raspberry profile alternatives; use only with the profile selected above.
   # systemd.network.networks.end0.linkConfig.MTUBytes = 1450;
-  # systemd.network.networks.end0.networkConfig.DNSSECNegativeTrustAnchors = [ "nom.cx" "example.net" ];
+  # systemd.network.networks.end0.networkConfig.DNSSECNegativeTrustAnchors = [ "example.org" ];
   # networking.wireless.enable = false;
   # Add an explicit wlan0 unit if this Pi needs one, as U5MI does:
   # systemd.network.networks.wlan0 = {

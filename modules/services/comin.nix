@@ -69,6 +69,9 @@
     description = "Prepare the host's comin SSH deploy key";
     before = [ "comin.service" ];
     requiredBy = [ "comin.service" ];
+    # Restarting this required oneshot would stop comin during its own switch.
+    # Apply bootstrap changes on the next boot or an explicit coordinated restart.
+    restartIfChanged = false;
     path = [ pkgs.coreutils pkgs.openssh ];
     serviceConfig = {
       Type = "oneshot";

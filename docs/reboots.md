@@ -35,7 +35,7 @@ The value is a systemd `OnCalendar` expression, not a time window. It uses the h
 
 In this mode, the deployment hook and startup check are disabled. `comin-reboot.timer` runs the checker at the configured time, with one-second timer accuracy and no randomized delay. The checker reboots only if the latest deployment and kernel checks permit it. It skips an active deployment or an unavailable agent; the next attempt is at the next calendar occurrence.
 
-`Persistent = false` deliberately prevents missed calendar occurrences from causing a catch-up reboot at boot or timer activation. A host that is powered off at its scheduled time waits for the next occurrence. See the [systemd timer documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) for calendar and persistence semantics.
+`Persistent = false` prevents missed calendar occurrences from causing a catch-up reboot at boot or timer activation. A host that is powered off at its scheduled time waits for the next occurrence. See the [systemd timer documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) for calendar and persistence semantics.
 
 ## Disable or inspect
 
@@ -53,7 +53,7 @@ sudo journalctl -u comin-reboot.service --no-pager
 systemctl list-timers comin-reboot.timer
 ```
 
-The timer exists only in scheduled mode. The checker logs the reason for a skipped or requested reboot. `sudo systemctl start comin-reboot.service` deliberately runs a check immediately, including when a later calendar time is configured. `sudo comin suspend` also prevents the checker from requesting a reboot while the agent is paused.
+The timer exists only in scheduled mode. The checker logs the reason for a skipped or requested reboot. `sudo systemctl start comin-reboot.service` runs a check immediately, including when a later calendar time is configured. `sudo comin suspend` also prevents the checker from requesting a reboot while the agent is paused.
 
 The first activation of this module can immediately reboot a host with a successful deployment and a pending kernel change. Configure the desired time before publishing if this is unsuitable. Repository changes do not activate the module until deployed.
 

@@ -1,5 +1,7 @@
 # Nixfleet option reference
 
+Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+
 <!-- TOC -->
 
 - [Common settings](#common-settings)
@@ -34,7 +36,7 @@ Every host created by `mkHost` receives these modules. Put host overrides in its
 | `nixfleet.common.nix.gc.dates` | Calendar string on 25.05; list of calendar strings on 26.05, also accepting a single string | `"04:00"` | Run daily at 04:00 in the host timezone. Alias of `nix.gc.dates`. |
 | `nixfleet.common.nix.gc.persistent` | Boolean | `true` | Catch up missed GC timer runs when the timer becomes active again. Alias of `nix.gc.persistent`. |
 | `nixfleet.common.nix.gc.options` | String | `"--delete-older-than 7d"` | Arguments passed to `nix-collect-garbage`, including its old-generation cleanup policy. Alias of `nix.gc.options`. |
-| `nixfleet.common.network.domain` | Null or hostname string | `"heldenzeit.net"` | Alias of `networking.domain`. |
+| `nixfleet.common.network.domain` | Null or hostname string | Fleet domain configured in `modules/network/common.nix` | Alias of `networking.domain`. |
 | `nixfleet.common.network.useDHCP` | Boolean | `false` in the standard profile; existing hardware default on the Pis | Alias of `networking.useDHCP`; profile-level behavior is retained. |
 | `nixfleet.common.network.useNetworkd` | Boolean | `true` in the Raspberry profile; native default otherwise | Alias of `networking.useNetworkd`. Both profiles use explicit systemd-networkd units. |
 | `nixfleet.common.network.dhcpcd.enable` | Boolean | `false` | Alias of `networking.dhcpcd.enable`. |
@@ -105,7 +107,7 @@ nixfleet.services.locate.enable = false;
 nixfleet.services.resolved.settings.Resolve.DNSSEC = "no";
 ```
 
-All three services remain enabled unless overridden. Both network profiles import `modules/network/common.nix`, which supplies the `nom.cx` exception through a native per-network default for `networkConfig.DNSSECNegativeTrustAnchors`. Additional networkd definitions, including generated DHCP networks, inherit the same default. No global negative trust-anchor file is installed. `DNSSECNegativeTrustAnchors` is not a valid global `resolved.conf` setting. See [network profiles and firewall policy](network.md) for ownership, host overrides and interface DNSSEC exceptions. Inspect effective values with `just config wy-q1rs nixfleet.services.openssh` or `just config raspi-u5mi nixfleet.services.resolved`.
+All three services remain enabled unless overridden. Both network profiles import `modules/network/common.nix`, which supplies the configured internal-zone exception through a native per-network default for `networkConfig.DNSSECNegativeTrustAnchors`. Additional networkd definitions, including generated DHCP networks, inherit the same default. No global negative trust-anchor file is installed. `DNSSECNegativeTrustAnchors` is not a valid global `resolved.conf` setting. See [network profiles and firewall policy](network.md) for ownership, host overrides and interface DNSSEC exceptions. Inspect effective values with `just config wy-q1rs nixfleet.services.openssh` or `just config raspi-u5mi nixfleet.services.resolved`.
 
 ## Atuin
 
@@ -121,14 +123,14 @@ Examples:
 
 ```nix
 nixfleet.services.atuin.package = unstable.atuin;
-nixfleet.services.atuin.settings.sync_address = "http://another-host:8888";
+nixfleet.services.atuin.settings.sync_address = "http://atuin.example.org:8888";
 nixfleet.services.atuin.settings.filter_mode = "session";
 nixfleet.services.atuin.settings.daemon.sync_frequency = 120;
 ```
 
 The module encapsulates the release difference: before Nixpkgs 26.05 it generates TOML and the existing Bash hook itself; from 26.05 onward it uses native `programs.atuin`. The pinned Nixpkgs release determines this, not `system.stateVersion`.
 
-Shared settings include the sync endpoint `http://blubox.heldenzeit.net:8888`, automatic sync, host filtering, compact display, sync records and keyboard preferences. On the Pis the existing sync frequency is `"0"`, daemon autostart is enabled and the daemon sync interval is 30 seconds. On the Wyse hosts the frequency is `"1m"`, the daemon uses a systemd user socket with a 60-second interval, and daemon-fuzzy search retains its existing score multipliers. The complete settings are in [modules/services/atuin.nix](../modules/services/atuin.nix).
+Shared settings include the synchronization endpoint configured in `modules/services/atuin.nix`, automatic sync, host filtering, compact display, sync records and keyboard preferences. On the Pis the existing sync frequency is `"0"`, daemon autostart is enabled and the daemon sync interval is 30 seconds. On the Wyse hosts the frequency is `"1m"`, the daemon uses a systemd user socket with a 60-second interval, and daemon-fuzzy search retains its existing score multipliers. The complete settings are in [modules/services/atuin.nix](../modules/services/atuin.nix).
 
 `settings` is an open TOML tree. Atuin determines which keys it understands; Nix does not validate every key against Atuin's configuration schema. It is therefore not possible to list every potential nested key as a finite set of fleet options here. The current defaults and release-specific behavior, including the Pi's preserved stable-package Bash hook and `ATUIN_CONFIG_DIR=/etc/atuin`, are documented in [Atuin configuration](atuin.md).
 
@@ -141,7 +143,7 @@ Shared settings include the sync endpoint `http://blubox.heldenzeit.net:8888`, a
 | `nixfleet.services.collectd.extraConfig` | Lines of text | Additive `Interval 30` and the host's FQDN, ordered with `lib.mkAfter` | Add collectd configuration to the native generated content. |
 | `nixfleet.services.collectd.plugins` | Attribute set of text fragments | Existing ten-plugin monitoring set | Add or override plugin configurations; each shared plugin fragment is a default. |
 
-These four fields alias `services.collectd` options. The effective `extraConfig` includes the native generated configuration, not just our appended fragment. The plugin map is open-ended; plugin names and contents are interpreted by collectd. Removing a shared plugin requires deliberately replacing the plugin map using native NixOS override rules, rather than assigning an empty additive map. The Prometheus plugin's default port is 9103; if changing it through its plugin text, adjust the firewall configuration as well. See [collectd configuration and systemd ordering](collectd.md).
+These four fields alias `services.collectd` options. The effective `extraConfig` includes the native generated configuration, not just our appended fragment. The plugin map is open-ended; plugin names and contents are interpreted by collectd. Removing a shared plugin requires replacing the plugin map using native NixOS override rules, rather than assigning an empty additive map. The Prometheus plugin's default port is 9103; if changing it through its plugin text, adjust the firewall configuration as well. See [collectd configuration and systemd ordering](collectd.md).
 
 ## Comin deployment confirmation
 

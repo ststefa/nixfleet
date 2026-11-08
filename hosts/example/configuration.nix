@@ -85,7 +85,7 @@
   # nixfleet.services.atuin.enableBashIntegration = false;
   # nixfleet.services.atuin.flags = [ ];
   # nixfleet.services.atuin.settings.filter_mode = "session";
-  # nixfleet.services.atuin.settings.sync_address = "https://atuin.example.net";
+  # nixfleet.services.atuin.settings.sync_address = "https://atuin.example.org";
   # nixfleet.services.atuin.settings.daemon.sync_frequency = 120;
 
   # Collectd plugin definitions override individual shared plugin defaults.

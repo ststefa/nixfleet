@@ -1,5 +1,7 @@
 # Deployment
 
+Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+
 <!-- TOC -->
 
 - [Sources and current scope](#sources-and-current-scope)
@@ -15,9 +17,12 @@
 - [Validation commands](#validation-commands)
 
 <!-- /TOC -->
+
+For DNS-blocked fetches, RPC failures or interrupted switches, see [comin troubleshooting](troubleshooting.md).
+
 ## Sources and current scope
 
-Edit the flake on the Mac and publish reviewed changes to `ssh://forgejo@jo.nom.cx/nix/nixfleet.git`. All four flake hosts (`wy-elo2`, `wy-q1rs`, `raspi-u5mi` and `raspi-5zhd`) enable comin. Q1RS already uses GitOps; Elo2 and both Pis require an initial activation and deploy-key registration. `/etc/nixos` on Q1RS is not comin's source of configuration; it is the old installation snapshot if it has not yet been moved aside.
+Edit the flake on the Mac and publish reviewed changes to the nixfleet repo. All four flake hosts (`wy-elo2`, `wy-q1rs`, `raspi-u5mi` and `raspi-5zhd`) enable comin. Q1RS already uses GitOps; Elo2 and both Pis require an initial activation and deploy-key registration. `/etc/nixos` on Q1RS is not comin's source of configuration; it is the old installation snapshot if it has not yet been moved aside.
 
 The flake imports the shared comin configuration and selects the architecture-specific comin package for every host. Its module and executable come from the same locked upstream input. The Pis retain their pinned NixOS 25.05 base. Existing Nixpkgs and Disko revisions are retained.
 
@@ -33,15 +38,17 @@ The `comin-ssh-key.service` oneshot runs before, and is required by, comin. It:
 
 The private key remains on the host and is never included in Git or the Nix store. Public-key generation is repeated safely on boot; the private key is stable across service restarts and reboots. Normal Nix builds do not execute this bootstrap service. It runs when the configuration is activated on the host.
 
-No Forgejo API token is needed for this initial process. After activation, read:
+The bootstrap oneshot uses `restartIfChanged = false` so a script update cannot stop its dependent comin agent during a self-deployment. Updates take effect at the next boot or a deliberate coordinated restart of `comin-ssh-key.service` and `comin.service` outside an active deployment. See [the recovery procedure](troubleshooting.md#rpc-connection-refused-after-a-switch).
+
+No API token from the git server is needed for this initial process. After activation, read:
 
 ```sh
 sudo cat /var/lib/comin/ssh/id_ed25519.pub
 ```
 
-In Forgejo, open `nix/nixfleet` -> Settings -> Deploy Keys and register each host's public key as `comin@<hostname>`, with read access only. Until the key is authorized, comin's fetch attempts will fail; registering the key allows subsequent polls to work. If an appropriate private key already exists at the configured path, it is reused.
+In the git server, open the repos settings -> deploy Keys and register each host's public key as `comin@<hostname>`, with read access only. Until the key is authorized, comin's fetch attempts will fail; registering the key allows subsequent polls to work. If an appropriate private key already exists at the configured path, it is reused.
 
-The Forgejo SSH host key is pinned in `modules/services/comin.nix` using the existing trusted `jo.nom.cx` entry on the Mac. A real server-key rotation requires an independently verified update of that public host key.
+Configure the repository URL and independently verified Git server SSH host key in `modules/services/comin.nix`; this guide uses `git.example.org` as a placeholder. A real server-key rotation requires an independently verified update of that public host key.
 
 ## First publication and activation
 
@@ -53,7 +60,7 @@ After the public key is registered and `main` is published, validate repository 
 
 ```sh
 sudo env GIT_SSH_COMMAND='ssh -i /var/lib/comin/ssh/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes' \
-  git ls-remote ssh://forgejo@jo.nom.cx/nix/nixfleet.git refs/heads/main
+  git ls-remote ssh://git@git.example.org/nix/nixfleet.git refs/heads/main
 ```
 
 A commit ID for `refs/heads/main` is required. Successful authentication to an empty repository alone does not establish a usable deployment source.
@@ -84,7 +91,7 @@ sudo comin confirmation accept
 
 A testing branch must be based on the current main branch. The `test` operation changes the running system but does not select a new default boot generation. Promote tested changes while preserving ancestry, then let comin deploy `main` with `switch`. Test boot changes with a separate reboot and serial-console access.
 
-Protect `main` in Forgejo after its first publication: no force pushes, and use reviewed changes with appropriate checks. Testing branches also grant the ability to propose a running system configuration and need controlled write access.
+Protect `main` in the git server after its first publication: no force pushes, and use reviewed changes with appropriate checks. Testing branches also grant the ability to propose a running system configuration and need controlled write access.
 
 ## Pause, retention and recovery
 
@@ -140,7 +147,7 @@ sudo nixos-rebuild test --offline \
 
 Replace `wy-q1rs` with the actual flake hostname on another machine. `path:` includes new files in the working copy even if they have not been added to Git. Validate the repaired service and the existing SSH or serial access. A `test` activation is temporary: after a reboot, the previously selected boot generation is used.
 
-If the emergency configuration must also become the boot default, deliberately use:
+If the emergency configuration must also become the boot default, use:
 
 ```sh
 sudo nixos-rebuild switch --offline \
@@ -205,11 +212,3 @@ nix build "path:$PWD#nixosConfigurations.wy-q1rs.config.system.build.toplevel" -
 ```
 
 Evaluation on macOS does not prove Linux build success, activation, remote Git access or physical boot. Building or activating the system does not execute Disko's destructive partitioning script.
-
-On 2026-11-07, the flake evaluation and full Q1RS system build succeeded. Local bootstrap lifecycle checks verified initial creation, private-key preservation, public-key recovery, file permissions and refusal to replace an invalid key. The bootstrap system built before the DNS fix is:
-
-```text
-/nix/store/1yjh69h7nflq3pqqw29cn3gyir3svbrk-nixos-system-wy-q1rs-26.05.20261031.fa13731
-```
-
-The operator registered Q1RS's deploy key in Forgejo and subsequently verified a comin deployment from `origin/main`. The per-link `nom.cx` DNSSEC exception is part of Q1RS's deployed configuration. Enabling comin in the Elo2 and Pi outputs is configuration preparation only; their Linux builds, first activation, deploy-key registration, repository access and GitOps deployment still require verification.

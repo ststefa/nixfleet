@@ -1,9 +1,11 @@
 # Network profiles and firewall policy
 
+Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+
 <!-- TOC -->
 
 - [Shared base and profiles](#shared-base-and-profiles)
-- [DNSSEC and nom.cx](#dnssec-and-nomcx)
+- [DNSSEC and internal domains](#dnssec-and-internal-domains)
 - [Firewall ownership](#firewall-ownership)
 - [Validation](#validation)
 
@@ -23,7 +25,7 @@ hosts/<hostname>/firewall.nix     # Optional host firewall additions
 
 ## Shared base and profiles
 
-The base defaults the domain to `heldenzeit.net`, enables systemd-networkd and disables dhcpcd. The exposed domain, `useDHCP`, `useNetworkd` and `dhcpcd.enable` controls are aliases under `nixfleet.common.network`. Interface configuration keeps its native `systemd.network.*` or `networking.wireless.*` names. Profile scalar values are overridable defaults; no architecture or hostname tests select the profile. The common module extends the native per-network submodule with a DNSSEC exception default, so it also applies to automatically generated DHCP network definitions without knowing their names.
+The base supplies the configured fleet domain, enables systemd-networkd and disables dhcpcd. The exposed domain, `useDHCP`, `useNetworkd` and `dhcpcd.enable` controls are aliases under `nixfleet.common.network`. Interface configuration keeps its native `systemd.network.*` or `networking.wireless.*` names. Profile scalar values are overridable defaults; no architecture or hostname tests select the profile. The common module extends the native per-network submodule with a DNSSEC exception default, so it also applies to automatically generated DHCP network definitions without knowing their names.
 
 | Profile | Hosts | Preserved policy |
 | --- | --- | --- |
@@ -44,27 +46,26 @@ For a static IPv4 configuration on a standard-profile host, override the existin
 systemd.network.networks.enp1s0 = {
   networkConfig = {
     DHCP = "no";
-    Gateway = "192.168.11.1";
-    DNS = [ "192.168.11.21" ];
+    Gateway = "192.0.2.1";
+    DNS = [ "192.0.2.53" ];
   };
-  address = [ "192.168.11.31/24" ];
+  address = [ "192.0.2.10/24" ];
 };
 ```
 
 The static example retains IPv6 router advertisements. Adjust the addresses for the actual host. The [example host network file](../hosts/example/network.nix) contains these commented examples.
 
-## DNSSEC and nom.cx
+## DNSSEC and internal domains
 
-The internal view of `nom.cx` fails validation against its public DNSSEC chain. The shared `modules/network/common.nix` module defaults `networkConfig.DNSSECNegativeTrustAnchors` to `[ "nom.cx" ]` for every native networkd network definition. This covers the profile interfaces, host-specific WLAN definitions and the automatically generated DHCP networks. The exception therefore applies to all networkd-managed DNS interfaces on all four hosts. Other domains retain `allow-downgrade`, and systemd's built-in private-zone exceptions remain intact.
+An internal DNS view can fail validation against its public DNSSEC chain. The shared `modules/network/common.nix` module supplies its configured internal-zone exceptions through a default for `networkConfig.DNSSECNegativeTrustAnchors` on every native networkd network definition. The example below uses `example.org` as the internal zone. This covers the profile interfaces, host-specific WLAN definitions and the automatically generated DHCP networks. The exception therefore applies to all networkd-managed DNS interfaces on all four hosts. Other domains retain `allow-downgrade`, and systemd's built-in private-zone exceptions remain intact.
 
 `DNSSECNegativeTrustAnchors=` is a per-interface networkd setting supported on both NixOS releases. It belongs under `systemd.network.networks.<name>.networkConfig`, not in `resolved.conf`. The shared resolved module configures the resolver's DNSSEC mode; the network profiles import the common interface policy. No global `.negative` file or copied systemd exception list is required. See [systemd.network](https://freedesktop.org/software/systemd/man/latest/systemd.network.html#DNSSECNegativeTrustAnchors=).
 
-Host additions or replacements use native interface options. A normal assignment replaces the profile's default list, so retain `nom.cx` when adding another exception:
+Host additions or replacements use native interface options. A normal assignment replaces the default list. Supply the required exception domains for your deployment; for example:
 
 ```nix
 systemd.network.networks.enp1s0.networkConfig.DNSSECNegativeTrustAnchors = [
-  "nom.cx"
-  "example.net"
+  "example.org"
 ];
 ```
 
@@ -74,15 +75,15 @@ After deployment, inspect the actual DNS interface and verify resolution:
 
 ```sh
 resolvectl nta enp1s0
-resolvectl query jo.nom.cx
+resolvectl query git.example.org
 ```
 
 If Git access is blocked before the declaration can be deployed, restore it temporarily:
 
 ```sh
-sudo resolvectl nta enp1s0 nom.cx
+sudo resolvectl nta enp1s0 example.org
 sudo resolvectl flush-caches
-resolvectl query jo.nom.cx
+resolvectl query git.example.org
 sudo comin fetch
 ```
 

@@ -20,8 +20,8 @@ The repository configuration now adopts Elo2's server settings:
 
 - User and group `rsq1`, with the existing administrator SSH key and wheel access.
 - Passwordless sudo for wheel and a 60-minute authentication timestamp.
-- Domain `heldenzeit.net`, locale `en_GB.UTF-8`, German console keymap and Berlin time.
-- systemd-networkd on `enp1s0`, IPv4 DHCP, IPv6 router advertisements and resolved with DNSSEC `allow-downgrade`. The common network module supplies a per-link `nom.cx` negative trust anchor to the network definitions of both profiles. Other domains keep their existing DNSSEC policy. dhcpcd is disabled.
+- The centrally configured fleet domain, locale `en_GB.UTF-8`, German console keymap and Berlin time.
+- systemd-networkd on `enp1s0`, IPv4 DHCP, IPv6 router advertisements and resolved with DNSSEC `allow-downgrade`. The common network module supplies the configured per-link internal-zone negative trust anchor to the network definitions of both profiles. Other domains keep their existing DNSSEC policy. dhcpcd is disabled.
 - Elo2's system packages, collectd plugins and Prometheus endpoint on TCP 9103,
   locate, and SSH X11 forwarding.
 - Native NixOS Atuin configuration, Bash integration and the existing sync endpoint.
@@ -38,7 +38,7 @@ Both Wyse hosts now disable channel-based automatic upgrades and automatic upgra
 
 ## Network profile
 
-`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides belong in the host network file; reusable examples are in the [example host](../hosts/example/README.md). The `nom.cx` exception is configured per interface by the shared network profile. See [network profiles and firewall policy](network.md).
+`network.nix` imports `modules/network/standard.nix`; the common network module supplies the domain and backend defaults. Interface overrides belong in the host network file; reusable examples are in the [example host](../hosts/example/README.md). The internal-zone exception is configured per interface by the shared network profile. See [network profiles and firewall policy](network.md).
 
 ## Firewall
 
@@ -70,13 +70,3 @@ The original GRUB settings applied to the boot menu, the kernel parameters to ke
 The Mac checkout is the editing location. The repository under `/etc/nixos` on the host is the installation snapshot until the GitOps transition is complete. The alignment does not update or activate that snapshot, publish Git changes, or modify the other hosts.
 
 Q1RS intentionally keeps its existing stable lock revision during this alignment. Elo2 was installed through channels and its running system can have a different Nixpkgs revision even when both report release 26.05. Its new flake output uses the same pinned stable input as Q1RS; the initial Elo2 activation has not yet been verified.
-
-## Alignment validation
-
-On 2026-11-07 the flake evaluation, effective option checks and full system build on Q1RS succeeded. The built system is:
-
-```text
-/nix/store/wc7377hjdgsis8ab322lhydy3wxbys77-nixos-system-wy-q1rs-26.05.20261031.fa13731
-```
-
-The explicit package list matches Elo2. The original root authorized key and serial getty command are retained, and the existing Pi configurations, Elo2 source files and the existing Nixpkgs revisions were left unchanged. Activation and a subsequent reboot of this alignment were verified by the operator. The later comin bootstrap and DNSSEC exception are documented separately in the deployment notes.

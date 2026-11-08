@@ -1,5 +1,7 @@
 # Shared Atuin configuration
 
+Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+
 <!-- TOC -->
 
 - [Configuration directory: ATUIN_CONFIG_DIR](#configuration-directory-atuin_config_dir)
@@ -13,7 +15,7 @@
 The public interface is `nixfleet.services.atuin` with `enable`, `package`, `enableBashIntegration`, `flags` and `settings`. Field names match the native NixOS Atuin options. Individual settings are overridable defaults, so a host can change one setting without replacing the complete configuration:
 
 ```nix
-nixfleet.services.atuin.settings.sync_address = "http://another-host:8888";
+nixfleet.services.atuin.settings.sync_address = "http://atuin.example.org:8888";
 nixfleet.services.atuin.settings.filter_mode = "session";
 ```
 
