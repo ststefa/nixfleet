@@ -34,9 +34,7 @@
         url = "ssh://forgejo@jo.nom.cx/nix/nixfleet.git";
         auth.username = "forgejo";
         auth.ssh_deploy_key_path = "/var/lib/comin/ssh/id_ed25519";
-        #poller.period = 300;
-        # Very quick for testing
-        poller.period = 30;
+        poller.period = 300;
         branches = {
           main = {
             name = "main";
