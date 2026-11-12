@@ -3,6 +3,54 @@
 default:
     @just --list
 
+# Update stable and unstable Nixpkgs inputs, then evaluate all hosts.
+update:
+    nix --extra-experimental-features 'nix-command flakes' flake update nixpkgs nixpkgs-unstable
+    just eval
+
+# Build the local configuration on a host and compare it with its running system.
+[positional-arguments]
+diff hostname ssh_target="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    hostname=$1
+    destination=${2:-$hostname}
+    if [[ ! "$hostname" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || \
+       [[ ! "$destination" =~ ^([a-zA-Z0-9_.-]+@)?[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
+        echo 'Use a flake hostname and an SSH hostname or user@hostname.' >&2
+        exit 2
+    fi
+    echo "Evaluating system derivation for $hostname locally"
+    derivation=$(nix --extra-experimental-features 'nix-command flakes' eval \
+        --raw --no-update-lock-file "path:$PWD#nixosConfigurations.$hostname.config.system.build.toplevel.drvPath")
+    echo "Copying derivation and build dependencies to $destination"
+    nix --extra-experimental-features 'nix-command flakes' copy --to "ssh://$destination" "$derivation"
+    echo "Building candidate system on $destination"
+    ssh "$destination" bash -s -- "$hostname" "$derivation" <<'REMOTE'
+    set -euo pipefail
+    comparison_dir=$(mktemp -d)
+    trap 'rm -rf "$comparison_dir"' EXIT
+    candidate=$(nix --extra-experimental-features 'nix-command flakes' build \
+        --print-out-paths --out-link "$comparison_dir/result" "$2^out")
+    running=$(readlink -f /run/current-system)
+    echo "Diffing running system against candidate"
+    printf '\nHost: %s\nRunning: %s\nCandidate: %s\n\n' "$1" "$running" "$candidate"
+    nix --extra-experimental-features 'nix-command flakes' store diff-closures "$running" "$candidate"
+    REMOTE
+
+# Preview stable and unstable input updates without changing flake.lock.
+diff-lock:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    preview_lock=$(mktemp)
+    trap 'rm -f "$preview_lock"' EXIT
+    nix --extra-experimental-features 'nix-command flakes' flake update nixpkgs nixpkgs-unstable --output-lock-file "$preview_lock"
+    result=0
+    git --no-pager diff --no-index -- flake.lock "$preview_lock" || result=$?
+    if [ "$result" -gt 1 ]; then
+        exit "$result"
+    fi
+
 # Evaluate the flake and run its checks for the current platform.
 check:
     nix --extra-experimental-features 'nix-command flakes' flake check --print-build-logs --no-write-lock-file "path:$PWD"
