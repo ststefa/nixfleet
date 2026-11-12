@@ -194,6 +194,19 @@ These commands document the recovery procedure; a complete offline rebuild and r
 
 ## Validation commands
 
+To preview package changes before publishing, update the local lockfile and compare the local configuration with a target's running system:
+
+```sh
+just update
+just diff '<hostname>'
+# Optional SSH login override:
+just diff '<hostname>' 'user@host.example.org'
+```
+
+`just diff` evaluates the selected host's build derivation from the current local source, including uncommitted and untracked files, using its locked inputs. It copies that derivation and its required build sources to the target's Nix store using `nix copy` over SSH, avoiding unused flake inputs such as development tools. It builds the derivation there and uses `nix store diff-closures` to report added, removed and changed package versions and significant size differences, including runtime dependencies. SSH configuration determines the login unless an explicit SSH target is supplied. The target needs Nix and permission to import source paths into its store. The build can consume CPU, disk space and downloads, but does not activate the candidate, change system profiles or reboot. Its temporary build root is removed after comparison; store contents remain subject to normal garbage collection.
+
+The lockfile must match the flake inputs; the comparison refuses implicit input updates. Run `just update` first if the input URLs have changed. The baseline is the system running on that target after the candidate build finishes, so the result includes any existing drift as well as local configuration and input changes. Comin remains active and may deploy independently. This is a package summary, not a complete configuration diff or a guarantee of successful activation. `just diff-lock` separately previews possible input updates without modifying the local lockfile.
+
 From the repository root, the Justfile provides the normal entry points:
 
 ```sh

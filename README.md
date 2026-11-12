@@ -263,6 +263,9 @@ Run these from the repository root. `just` lists the available recipes.
 
 | Command | Purpose |
 | --- | --- |
+| `just update` | Update stable and unstable Nixpkgs inputs and evaluate all hosts; leave the separate Pi system input pinned. |
+| `just diff '<hostname>'` | Build the local configuration on the host over SSH and compare its packages with the running system, without activation. |
+| `just diff-lock` | Preview the stable and unstable input updates as a lockfile diff without changing `flake.lock`. |
 | `just eval` | Evaluate all configured platforms and hosts without builds or test execution. |
 | `just check` | Evaluate the flake and run checks on the local platform; successful checks can be cached. |
 | `just test` | Rerun the isolated reboot tests and ShellCheck, with visible logs. |

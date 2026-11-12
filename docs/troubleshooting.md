@@ -107,6 +107,14 @@ sudo systemctl restart comin-ssh-key.service comin.service
 
 Existing private keys are retained. Publish the prevention change through Git so subsequent switches inherit this behavior.
 
+## GitHub HTTP 504 during input updates
+
+If `just update` or `just diff-lock` prints an HTML response followed by `HTTP error 504`, the HTTP endpoint used to fetch the input failed. The HTML is the server's error page, not Nix configuration output.
+
+The Nixpkgs inputs can alternatively use native `git+https` URLs with `shallow=1` to avoid GitHub API and archive downloads. This fetches the selected branches directly through Git without downloading the full repository history. Exact revisions remain recorded in `flake.lock`.
+
+Run `just diff-lock` to preview lockfile changes or `just update` to apply them and evaluate all hosts. Review, commit and push the updated lockfile to deploy through comin. A successful fetch or evaluation does not prove that the resulting systems build or activate successfully.
+
 ## Verify recovery
 
 ```sh

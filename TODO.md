@@ -1,9 +1,25 @@
-- Automatic bootstrap
+# Automatic bootstrap
 
-- nixos anywhere
+Wie können die normalen /etc/nisxos Sachen automatisch in nixfleet config überführt werden?
 
-- Secret management (see ststefanix)
+# nixos anywhere
 
-- Fully auto-provision VMs
+Ist das eine gute Idee zum bootstrappen von VMs?
 
-- Orchestrator?
+# Secret management (see ststefanix)
+
+# Fully auto-provision VMs
+
+Wie macht man das Initiale Secret? Bao+AppRole?
+
+Wie kommt der ssh key nach forgejo?
+
+# Orchestrator?
+
+Würde das die Probleme mit dem initialen Secret verbesser?
+
+# auto-update nixos unstable
+
+# von filesystems auf disko umstellen
+
+Sollte durchgängiges Konzept sein. filesystems scheint einfacher, aber disko kann Partitionieren
