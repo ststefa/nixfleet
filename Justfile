@@ -3,6 +3,11 @@
 default:
     @just --list
 
+# Show deployment progress towards a commit on every configured host.
+[positional-arguments]
+status revision="HEAD":
+    @python3 scripts/status.py "$1"
+
 # Update stable and unstable Nixpkgs inputs, then evaluate all hosts.
 update:
     nix --extra-experimental-features 'nix-command flakes' flake update nixpkgs nixpkgs-unstable
@@ -55,7 +60,7 @@ diff-lock:
 check:
     nix --extra-experimental-features 'nix-command flakes' flake check --print-build-logs --no-write-lock-file "path:$PWD"
 
-# Always rerun the isolated reboot tests and ShellCheck, showing their output.
+# Always rerun the reboot and fleet status tests and ShellCheck, showing their output.
 test:
     nix --extra-experimental-features 'nix-command flakes' build --rebuild --print-build-logs --no-link --no-write-lock-file --impure --expr \
       'let flake = builtins.getFlake ("path:" + toString ./.); in flake.checks.${builtins.currentSystem}.comin-reboot'
