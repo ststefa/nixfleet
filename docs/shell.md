@@ -13,6 +13,8 @@ The fleet adds overridable defaults for `la = "ls -A"`, `.. = "cd .."` and `... 
 
 Use portable sh syntax in the common initialization hooks. Shell-specific code belongs in native options such as `programs.bash.interactiveShellInit`; the Atuin module keeps its own shell integration there or in the native Atuin module. The new interface does not change a user's default shell or replace existing shell initialization.
 
+The shared module configures interactive Bash history through `programs.bash.interactiveShellInit`. These settings apply to all users, including root, when they start a new interactive Bash session. Users can override them later in their own `.bashrc`; hosts can append overrides through `programs.bash.interactiveShellInit = lib.mkAfter ...`. These Bash settings do not configure Atuin's separate history database or filters; those belong under `nixfleet.services.atuin.settings`.
+
 ## Host contributions
 
 ```nix
