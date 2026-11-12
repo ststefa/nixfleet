@@ -218,7 +218,7 @@ just eval
 just config wy-q1rs services.comin
 ```
 
-`just check` evaluates the flake and runs its checks on the local platform. `just test` reruns only the isolated reboot test check, including ShellCheck, with `--rebuild` and visible build logs. `just check` retains normal Nix caching. `just eval` evaluates all supported platforms without builds or test execution. These commands use `path:` to include source files before they are added to Git and do not update `flake.lock`. `just config <hostname> <configtree>` prints the selected effective configuration as JSON, for example `just config raspi-u5mi networking`. This inspection command also requires local `jq`. Only Nix and Just are needed locally for the check commands; the check's Bash, Python, jq and ShellCheck come from Nixpkgs. Comin host builds do not automatically run the checks, and no CI trigger is configured here.
+`just check` evaluates the flake and runs its checks on the local platform. `just test` reruns the reboot and fleet status test check, including ShellCheck, with `--rebuild` and visible build logs. `just check` retains normal Nix caching. `just eval` evaluates all supported platforms without builds or test execution. These commands use `path:` to include source files before they are added to Git and do not update `flake.lock`. `just config <hostname> <configtree>` prints the selected effective configuration as JSON, for example `just config raspi-u5mi networking`. This inspection command also requires local `jq`. Only Nix and Just are needed locally for the check commands; the check's Bash, Python, jq and ShellCheck come from Nixpkgs. Comin host builds do not automatically run the checks, and no CI trigger is configured here.
 
 On a matching Linux builder:
 
