@@ -27,43 +27,43 @@ class StatusTests(unittest.TestCase):
         return fleet_status.classify(self.status, running, "target")[0]
 
     def test_success_requires_running_output(self):
-        self.assertEqual(self.state(), "angewendet")
-        self.assertEqual(self.state("/nix/store/old"), "wartet auf Deployment")
+        self.assertEqual(self.state(), "applied")
+        self.assertEqual(self.state("/nix/store/old"), "waiting for deployment")
 
     def test_noop_does_not_require_new_deployment_record(self):
         self.status["deployer"]["deployment"]["generation"]["source"]["git"]["selected_commit_id"] = "older"
-        self.assertEqual(self.state(), "bereits aktuell")
+        self.assertEqual(self.state(), "already current")
 
     def test_failures_and_active_builds(self):
         for field, value, expected in [
-            ("eval_err", "evaluation failed", "Eval fehlgeschlagen"),
-            ("build_err", "build failed", "Build fehlgeschlagen"),
+            ("eval_err", "evaluation failed", "evaluation failed"),
+            ("build_err", "build failed", "build failed"),
         ]:
             with self.subTest(field=field):
                 self.generation[field] = value
                 self.assertEqual(self.state(), expected)
                 del self.generation[field]
         self.status["builder"]["is_building"] = True
-        self.assertEqual(self.state("/nix/store/old"), "baut")
+        self.assertEqual(self.state("/nix/store/old"), "building")
         self.status["builder"]["is_building"] = False
         self.status["deployer"]["deployment"].update(status="error", error_msg="switch failed")
-        self.assertEqual(self.state(), "Deployment fehlgeschlagen")
+        self.assertEqual(self.state(), "deployment failed")
 
     def test_boot_and_test_are_distinguished(self):
         self.status["deployer"]["deployment"]["operation"] = "boot"
-        self.assertEqual(self.state("/nix/store/old"), "Neustart ausstehend")
+        self.assertEqual(self.state("/nix/store/old"), "reboot pending")
         self.status["deployer"]["deployment"]["operation"] = "test"
-        self.assertEqual(self.state(), "angewendet (test)")
+        self.assertEqual(self.state(), "applied (test)")
 
     def test_confirmation_and_missing_commit(self):
         self.status["deploy_confirmer"] = {"submitted": "generation", "confirmed": ""}
-        self.assertEqual(self.state("/nix/store/old"), "Bestätigung fehlt")
-        self.assertEqual(fleet_status.classify({}, "/nix/store/old", "target")[0], "wartet auf Commit")
+        self.assertEqual(self.state("/nix/store/old"), "awaiting confirmation")
+        self.assertEqual(fleet_status.classify({}, "/nix/store/old", "target")[0], "waiting for commit")
 
     def test_offline_host_does_not_abort_overview(self):
         with patch.object(fleet_status, "run", side_effect=subprocess.TimeoutExpired("ssh", 30)):
             row, _ = fleet_status.inspect("offline", "target")
-        self.assertEqual(row[2:], ("nicht erreichbar", "?"))
+        self.assertEqual(row[2:], ("unreachable", "?"))
 
 
 if __name__ == "__main__":
