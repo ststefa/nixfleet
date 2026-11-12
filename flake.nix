@@ -62,6 +62,8 @@
           nativeBuildInputs = [ pkgs.bash pkgs.python3 pkgs.jq pkgs.shellcheck ];
         } ''
           cp -R ${./tests} tests
+          mkdir -p scripts
+          cp ${./scripts/status.py} scripts/status.py
           mkdir -p modules/services
           cp ${./modules/services/comin-reboot.sh} modules/services/comin-reboot.sh
           shellcheck modules/services/comin-reboot.sh
