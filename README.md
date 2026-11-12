@@ -267,15 +267,16 @@ Run these from the repository root. `just` lists the available recipes.
 
 | Command | Purpose |
 | --- | --- |
+| `just status [revision]` | Show each host's deployment progress towards the selected commit (default: local `HEAD`) over SSH. |
 | `just update` | Update stable and unstable Nixpkgs inputs and evaluate all hosts; leave the separate Pi system input pinned. |
 | `just diff '<hostname>'` | Build the local configuration on the host over SSH and compare its packages with the running system, without activation. |
 | `just diff-lock` | Preview the stable and unstable input updates as a lockfile diff without changing `flake.lock`. |
 | `just eval` | Evaluate all configured platforms and hosts without builds or test execution. |
 | `just check` | Evaluate the flake and run checks on the local platform; successful checks can be cached. |
-| `just test` | Rerun the isolated reboot tests and ShellCheck, with visible logs. |
+| `just test` | Rerun the reboot and fleet status tests and ShellCheck, with visible logs. |
 | `just config '<hostname>' '<configtree>'` | Inspect an evaluated configuration subtree as JSON. |
 
-Local tooling requires Nix and Just; configuration inspection also requires jq. Nix provides check dependencies from the pinned input. Comin deployments do not automatically execute these checks; run them before publishing changes. See [validation details](docs/deployment.md#validation-commands).
+Local tooling requires Nix and Just; configuration inspection also requires jq, and the fleet status command requires Python 3. Nix provides check dependencies from the pinned input. Comin deployments do not automatically execute these checks; run them before publishing changes. See [validation details](docs/deployment.md#validation-commands).
 
 ## Further documentation
 
