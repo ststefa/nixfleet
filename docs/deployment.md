@@ -207,6 +207,8 @@ just diff '<hostname>' 'user@host.example.org'
 
 The lockfile must match the flake inputs; the comparison refuses implicit input updates. Run `just update` first if the input URLs have changed. The baseline is the system running on that target after the candidate build finishes, so the result includes any existing drift as well as local configuration and input changes. Comin remains active and may deploy independently. This is a package summary, not a complete configuration diff or a guarantee of successful activation. `just diff-lock` separately previews possible input updates without modifying the local lockfile.
 
+`just eval` rejects input changes that would require updating the lockfile. This also applies to transport changes between `github:` and `git+https:`. Keep `flake.nix` and `flake.lock` consistent before publishing; see [lockfile evaluation troubleshooting](troubleshooting.md#evaluation-fails-because-the-lockfile-needs-changes).
+
 From the repository root, the Justfile provides the normal entry points:
 
 ```sh

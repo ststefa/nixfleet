@@ -62,7 +62,7 @@ test:
 
 # Evaluate all supported platforms without building or running tests.
 eval:
-    nix --extra-experimental-features 'nix-command flakes' flake check --all-systems --no-build --no-write-lock-file "path:$PWD"
+    nix --extra-experimental-features 'nix-command flakes' flake check --all-systems --no-build --no-update-lock-file "path:$PWD"
 
 # Show an evaluated config subtree as JSON, e.g. "config wy-q1rs services.comin".
 [positional-arguments]

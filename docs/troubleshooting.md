@@ -115,6 +115,22 @@ The Nixpkgs inputs can alternatively use native `git+https` URLs with `shallow=1
 
 Run `just diff-lock` to preview lockfile changes or `just update` to apply them and evaluate all hosts. Review, commit and push the updated lockfile to deploy through comin. A successful fetch or evaluation does not prove that the resulting systems build or activate successfully.
 
+## Evaluation fails because the lockfile needs changes
+
+If comin reports `cannot write modified lock file`, the committed `flake.lock` does not match the input definitions in `flake.nix`. Changing an input from `git+https` to `github:` also requires updating the lockfile, even when both URLs refer to the same repository revision. Comin evaluates a read-only Git revision and cannot repair that mismatch.
+
+In the local checkout, reconcile the lockfile and validate before publishing:
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' flake lock
+just eval
+git diff -- flake.lock
+```
+
+Review, commit and push the correction. `sudo comin fetch` can then trigger fetching the new commit. The last successfully activated system remains in use while evaluation fails.
+
+`just eval` uses `--no-update-lock-file` to reject inconsistent locks. `--no-write-lock-file` alone allows Nix to resolve changed inputs in memory without saving them, so an evaluation using that flag can succeed even though the published Git revision fails in comin. Evaluation still does not prove build, activation or boot success.
+
 ## Verify recovery
 
 ```sh
