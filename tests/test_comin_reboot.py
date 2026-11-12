@@ -3,12 +3,12 @@
 import copy
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "modules/services/comin-reboot.sh"
 NEW, OLD = "/nix/store/new-system", "/nix/store/old-system"
