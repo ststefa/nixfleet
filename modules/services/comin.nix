@@ -13,6 +13,11 @@
   # Deploy automatically unless a host explicitly requires confirmation.
   nixfleet.services.comin.deployConfirmer.mode = lib.mkDefault "without";
 
+  environment.etc."nixos/README".text = ''
+    This directory is intentionally cleared after the system has been commissioned in comin.
+    Changes happen through ${(builtins.head config.services.comin.remotes).url}
+  '';
+
   nixfleet.common.shell.shellAliases = lib.mapAttrs (_: lib.mkDefault) {
     cost = "sudo comin status";
     colo = "sudo journalctl -fu comin";

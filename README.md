@@ -217,13 +217,17 @@ Choose the host's ongoing confirmation and reboot policy using the examples in [
 
 ### 9. Cleanup target
 
-The `/etc/nixos` contents are now obsolete and could be misleading. Clean it up.
+After verifying a successful comin deployment, move the old installation files out of `/etc/nixos` so they cannot be mistaken for the active configuration. The shared comin module manages `/etc/nixos/README` through Nix and takes the repository address from the configured remote. Keep that notice in place; the one-time cleanup below moves every other entry, including hidden files, into a backup directory:
 
 ```sh
-sudo tar cf /root/nixos-before-gitops-$(date +%Y%m%d-%H%M%S) /etc/nixos
-sudo rm -fr /etc/nixos/*
-echo "Managed by comin, changes happen through git.example.org/nix/nixfleet" | sudo tee /etc/nixos/README
+sudo bash -euc '
+  backup=$(mktemp -d /root/nixos-before-gitops-XXXX)
+  find /etc/nixos -mindepth 1 -maxdepth 1 ! -name README -exec mv -t "$backup" -- {} +
+  printf "Old configuration saved in %s\n" "$backup"
+'
 ```
+
+Cleanup is deliberately not part of activation: deployments maintain the notice but never automatically delete or move local files. Keep the backup until the system and recovery procedures have been verified.
 
 ## Shared configuration and overrides
 
