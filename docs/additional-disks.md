@@ -35,7 +35,7 @@ just eval
 git diff
 ```
 
-Commit the reviewed files locally, including the isolated disk file, but do not push the deployment commit yet. Transfer that committed snapshot to the target using its SSH alias:
+Commit the reviewed files locally, including the isolated disk file, but **do not push the deployment commit** yet. Transfer that committed snapshot to the target using its SSH alias:
 
 ```sh
 git archive HEAD | ssh '<hostname>' 'mkdir -p ~/nixfleet-storage && tar -x -C ~/nixfleet-storage'
@@ -48,18 +48,19 @@ The archive includes committed files only. On the target, enter `~/nixfleet-stor
 The following command only builds the script and prints its path. It does not execute the script. Replace `<hostname>` and the filename with the reviewed configuration:
 
 ```sh
+ssh <hostname>
 cd ~/nixfleet-storage
 sudo nix --extra-experimental-features 'nix-command flakes' run \
   --inputs-from "path:$PWD" disko -- \
   --mode destroy,format,mount --root-mountpoint / --dry-run \
-  "./hosts/<hostname>/data-disk.nix"
+  ./hosts/<hostname>/data-disk.nix
 ```
 
 Inspect the printed script and confirm that its disk list contains only the intended additional device. Check its actual `by-id` target with `readlink -f` and `lsblk` immediately before executing it. Do not use `--flake .#<hostname>` for this operation: the full host configuration also includes its OS disk.
 
 ## 5. Initialize only the additional disk
 
-This command destroys the old partition table and filesystems of the disk declared in the isolated file. Run it only after the device and erasure scope are confirmed:
+Repeat the above command without the `--dry-run` argument. It destroys the old partition table and filesystems of the disk declared in the isolated file. Run it only after the device and erasure scope are confirmed:
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run \
