@@ -97,7 +97,8 @@ Create one role per host named `nixfleet-<hostname>` and attach `nixfleet-read`.
 Optionally restrict login source networks using `secret_id_bound_cidrs` and bind each issued token to its login source IP using `token_strictly_bind_ip`. The following example enables both. Replace `192.168.0.0/16` with the allowed source network as seen by OpenBao, accounting for NAT and reverse proxies. Multiple CIDRs can be supplied as a quoted, comma-separated string. See the [AppRole API reference](https://openbao.org/docs/api/auth/approle/#createupdate-approle).
 
 ```sh
-bao write auth/approle/role/nixfleet-raspi-u5mi \
+HOST=raspi-5zhd
+bao write auth/approle/role/nixfleet-${HOST} \
   token_policies=nixfleet-read \
   token_period=24h secret_id_ttl=0 secret_id_num_uses=0 \
   secret_id_bound_cidrs="192.168.0.0/16" \
@@ -109,7 +110,6 @@ For a role without IP restrictions, omit `secret_id_bound_cidrs`, `token_bound_c
 Activation creates the shared state directory with mode `0711`, allowing non-root services to traverse the path to their managed secret files. On the target host, prepare root-only identity files. For provisioning before the first activation, the first command also creates the directory:
 
 ```sh
-sudo install -d -m 0711 /var/lib/nixfleet
 sudo install -m 0600 /dev/null /var/lib/nixfleet/role-id
 sudo install -m 0600 /dev/null /var/lib/nixfleet/secret-id
 ```
