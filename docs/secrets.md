@@ -1,5 +1,15 @@
 # Persistent secrets from OpenBao
 
+<!-- TOC -->
+
+- [Declare a file](#declare-a-file)
+- [Raspberry WLAN](#raspberry-wlan)
+- [Provision the host identity](#provision-the-host-identity)
+- [Operate](#operate)
+- [Options](#options)
+
+<!-- /TOC -->
+
 OpenBao updates local files in the background. Services read those files without depending on OpenBao or its agent. Files survive agent restarts and host reboots; an unavailable OpenBao server leaves the last successfully rendered contents in place. This is intended for static KV-v2 secrets such as passwords and API keys.
 
 Managed files live at `/var/lib/nixfleet/secrets/<name>`. Each declared destination is a symlink to that file, making its management visible with `ls -l` without adding a comment to the secret contents. During activation, an existing destination file is copied into central storage before it is replaced by the symlink. Existing central values are preserved. This preparation needs no connection to OpenBao.
@@ -107,10 +117,11 @@ sudo install -m 0600 /dev/null /var/lib/nixfleet/secret-id
 From the administrator machine, transfer the identity without printing it to the terminal:
 
 ```sh
-bao read -field=role_id auth/approle/role/nixfleet-raspi-u5mi/role-id \
-  | ssh raspi-u5mi 'sudo tee /var/lib/nixfleet/role-id >/dev/null'
-bao write -f -field=secret_id auth/approle/role/nixfleet-raspi-u5mi/secret-id \
-  | ssh raspi-u5mi 'sudo tee /var/lib/nixfleet/secret-id >/dev/null'
+HOST=raspi-5zhd
+bao read -field=role_id auth/approle/role/nixfleet-${HOST}/role-id \
+  | ssh ${HOST} 'sudo tee /var/lib/nixfleet/role-id >/dev/null'
+bao write -f -field=secret_id auth/approle/role/nixfleet-${HOST}/secret-id \
+  | ssh ${HOST} 'sudo tee /var/lib/nixfleet/secret-id >/dev/null'
 ```
 
 Repeat with a separate `nixfleet-<hostname>` role and identity for every fleet node, using the shared `nixfleet-read` policy. This includes nodes without currently declared secrets. After writing both identity files, filesystem notifications trigger the agent's start. Keep these files outside Git and the Nix store. New secrets below `kv/data/nixfleet/` are covered by the existing policy. The module neither configures OpenBao nor creates host identities.
