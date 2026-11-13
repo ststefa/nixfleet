@@ -7,6 +7,7 @@
     ./firewall.nix
     ../../modules/common/packages.nix
     ./disk-config.nix
+    ./data-disk.nix
   ];
 
   users.users.root.openssh.authorizedKeys.keys = [

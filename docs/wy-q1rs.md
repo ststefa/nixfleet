@@ -6,6 +6,7 @@
 - [Network profile](#network-profile)
 - [Firewall](#firewall)
 - [Host-specific boot and storage](#host-specific-boot-and-storage)
+- [External data SSD](#external-data-ssd)
 - [Serial console](#serial-console)
 - [Source management](#source-management)
 - [Alignment validation](#alignment-validation)
@@ -55,6 +56,33 @@ The root and boot filesystems stay on the SSD; Elo2's eMMC root and SSD bind-mou
 Disko defines a 1 GiB FAT EFI system partition at `/boot` and an ext4 root partition occupying the remaining space. There is no swap partition. The separate 29.1 GiB eMMC is not included. Rebuilding the NixOS configuration does not run Disko's formatting script; do not rerun that destructive script on the installed disk.
 
 `configuration.nix` imports `boot.nix`, `disk-config.nix`, the host network and firewall modules, and the common package module. `boot.nix` imports the standard profile and `hardware-configuration.nix`. The hardware file contains the architecture and the initrd modules retained from the tested installation; it is manually maintained, not a new hardware scan. `default.nix` provides the directory entry point, imports Disko through the flake `inputs` and sets host-specific overrides. The flake imports the shared comin module for all hosts; that module imports the upstream module and owns its package selection through `inputs.comin`.
+
+## External data SSD
+
+The 238.5 GiB external SSD is identified by `/dev/disk/by-id/ata-SSD_256GB_2025041501525`, with ATA serial `2025041501525`. Its alternative USB enclosure identifier is `usb-Intenso_Portable_SSD_202504261048D-0:0`; these identifiers referred to the same `/dev/sdb` in the inspected inventory. The old 511 MiB FAT and 238 GiB ext4 partitions may be erased without backup. The internal Samsung SSD and eMMC are not initialization targets.
+
+`data-disk.nix` defines a new GPT with one ext4 partition, mounted at `/.2025041501525`. Its `data/` directory is bind-mounted at `/data`. `/`, `/boot`, `/nix`, `/var` and `/home` retain their current storage. The serial-based Disko name also gives the partition a unique label. `nofail` permits boot without the external disk; services that need `/data` should require that mount before starting.
+
+Follow the [additional-disk procedure](additional-disks.md) to commit the configuration locally, transfer the reviewed snapshot and inspect the standalone script before publishing the deployment. On Q1RS, verify the identity and existing `/data` contents first:
+
+```sh
+cd ~/nixfleet-storage
+readlink -f /dev/disk/by-id/ata-SSD_256GB_2025041501525
+lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,MOUNTPOINTS /dev/disk/by-id/ata-SSD_256GB_2025041501525
+findmnt /data
+sudo ls -la /data
+```
+
+Build and inspect the isolated script using `--dry-run` first. Once its single external target has been confirmed, initialize the SSD with this command, which destroys its existing filesystems:
+
+```sh
+sudo nix --extra-experimental-features 'nix-command flakes' run \
+  --inputs-from "path:$PWD" disko -- \
+  --mode destroy,format,mount --root-mountpoint / \
+  ./hosts/wy-q1rs/data-disk.nix
+```
+
+Do not run the host's full `--flake .#wy-q1rs` Disko plan: it also declares the internal system SSD. After successful initialization, push the configuration and let comin activate the mounts. Verify `findmnt /.2025041501525`, `findmnt /data` and `systemctl --failed`. This documentation and the declaration do not imply that initialization has already taken place.
 
 ## Serial console
 
