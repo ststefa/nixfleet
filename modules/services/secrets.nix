@@ -64,13 +64,13 @@ in
 
     roleIdFile = lib.mkOption {
       type = absolutePath;
-      default = "/var/lib/nixfleet-secrets/role-id";
+      default = "/var/lib/nixfleet/role-id";
       description = "Runtime path to the locally provisioned AppRole role ID, outside the Nix store.";
     };
 
     secretIdFile = lib.mkOption {
       type = absolutePath;
-      default = "/var/lib/nixfleet-secrets/secret-id";
+      default = "/var/lib/nixfleet/secret-id";
       description = "Runtime path to the locally provisioned AppRole secret ID, outside the Nix store.";
     };
 
@@ -139,7 +139,7 @@ in
     # Links are prepared during activation, independently of agent availability.
     system.activationScripts.nixfleetSecrets = {
       deps = [ "users" ];
-      text = lib.optionalString (secrets != [ ]) ''
+      text = ''
         ${pkgs.runtimeShell} ${./secrets-activation-log.sh} ${pkgs.util-linux}/bin/logger ${prepareSecrets}
       '';
     };
@@ -148,6 +148,7 @@ in
       description = "OpenBao persistent secret file updater";
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
+      unitConfig.ConditionFileNotEmpty = [ cfg.roleIdFile cfg.secretIdFile ];
       path = [ pkgs.getent ];
       environment = {
         BAO_ADDR = cfg.address;
@@ -171,6 +172,15 @@ in
           chown ${lib.escapeShellArg "${secret.owner}:${secret.group}"} ${lib.escapeShellArg secret.file}
         fi
       '') secrets;
+    };
+
+    systemd.paths.nixfleet-secrets = {
+      description = "Start OpenBao agent after identity provisioning";
+      wantedBy = [ "multi-user.target" ];
+      pathConfig = {
+        PathChanged = [ cfg.roleIdFile cfg.secretIdFile ];
+        Unit = "nixfleet-secrets.service";
+      };
     };
   };
 }

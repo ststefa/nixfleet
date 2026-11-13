@@ -4,7 +4,9 @@ OpenBao updates local files in the background. Services read those files without
 
 Managed files live at `/var/lib/nixfleet/secrets/<name>`. Each declared destination is a symlink to that file, making its management visible with `ls -l` without adding a comment to the secret contents. During activation, an existing destination file is copied into central storage before it is replaced by the symlink. Existing central values are preserved. This preparation needs no connection to OpenBao.
 
-The module runs `pkgs.openbao` through a native NixOS systemd service. Its unit is `nixfleet-secrets.service` and is enabled on every fleet node, including nodes with no declared secrets. Without templates, the agent keeps its login token in a root-only runtime file under `/run/nixfleet-secrets`. There are no user services, consumer dependencies or automatic consumer restarts.
+The module runs `pkgs.openbao` through a native NixOS systemd service. Its unit is `nixfleet-secrets.service` and is enabled on every fleet node, including nodes with no declared secrets. Activation prepares `/var/lib/nixfleet/` and its `secrets/` subdirectory on every node. The unit checks both identity files with `ConditionFileNotEmpty=`. Until both contain data, systemd skips the start and the service stays inactive. The `nixfleet-secrets.path` unit watches both files through filesystem notifications and requests a start when they change, automatically starting the agent after identity provisioning. An already running agent continues running. There are no user services, consumer dependencies or automatic consumer restarts.
+
+The service sets `RuntimeDirectory=nixfleet-secrets`. On service startup, systemd creates `/run/nixfleet-secrets/` with mode `0700` for temporary runtime data. On nodes with no declared secrets, the agent writes its login token to `/run/nixfleet-secrets/token` because auto-auth requires a token sink when there are no templates. This directory is removed when the service stops and is recreated on its next start. Persistent AppRole credentials and rendered secret files live under `/var/lib/nixfleet/`.
 
 ## Declare a file
 
@@ -69,49 +71,56 @@ export BAO_ADDR=https://bao.example.org
 bao auth enable approle
 ```
 
-For the shared WLAN secret, create a read-only policy:
+The shared fleet policy is named `nixfleet-read`. It grants read access to all KV-v2 secrets below `nixfleet/`, including the shared WLAN secret:
 
 ```sh
-bao policy write nixfleet-huuskontor - <<'EOF'
-path "kv/data/nixfleet/shared/huuskontor" {
+bao policy write nixfleet-read - <<'EOF'
+# Hosts authenticated through AppRole receive this policy.
+path "kv/data/nixfleet/*" {
   capabilities = ["read"]
 }
 EOF
 ```
 
-Create one role per host, substituting the hostname below. The reusable secret ID permits unattended reauthentication after a restart; protect and revoke it as a host credential. Periodic tokens are renewed by the agent, and a new login remains possible after a longer outage:
+Create one role per host named `nixfleet-<hostname>` and attach `nixfleet-read`. For `raspi-u5mi`, the role is `nixfleet-raspi-u5mi`. The reusable secret ID permits unattended reauthentication after a restart. Protect and revoke it as a host credential. Periodic tokens are renewed by the agent, and a new login remains possible after a longer outage.
+
+Optionally restrict login source networks using `secret_id_bound_cidrs` and bind each issued token to its login source IP using `token_strictly_bind_ip`. The following example enables both. Replace `192.168.0.0/16` with the allowed source network as seen by OpenBao, accounting for NAT and reverse proxies. Multiple CIDRs can be supplied as a quoted, comma-separated string. See the [AppRole API reference](https://openbao.org/docs/api/auth/approle/#createupdate-approle).
 
 ```sh
 bao write auth/approle/role/nixfleet-raspi-u5mi \
-  token_policies=nixfleet-huuskontor \
-  token_period=24h secret_id_ttl=0 secret_id_num_uses=0
+  token_policies=nixfleet-read \
+  token_period=24h secret_id_ttl=0 secret_id_num_uses=0 \
+  secret_id_bound_cidrs="192.168.0.0/16" \
+  token_strictly_bind_ip=true
 ```
 
-On the target host, prepare a root-only directory and files:
+For a role without IP restrictions, omit `secret_id_bound_cidrs`, `token_bound_cidrs` and `token_strictly_bind_ip` when creating it. A token bound to the login IP is rejected after that source IP changes, requiring a new login.
+
+Activation creates the shared state directory with mode `0711`, allowing non-root services to traverse the path to their managed secret files. On the target host, prepare root-only identity files. For provisioning before the first activation, the first command also creates the directory:
 
 ```sh
-sudo install -d -m 0700 /var/lib/nixfleet-secrets
-sudo install -m 0600 /dev/null /var/lib/nixfleet-secrets/role-id
-sudo install -m 0600 /dev/null /var/lib/nixfleet-secrets/secret-id
+sudo install -d -m 0711 /var/lib/nixfleet
+sudo install -m 0600 /dev/null /var/lib/nixfleet/role-id
+sudo install -m 0600 /dev/null /var/lib/nixfleet/secret-id
 ```
 
 From the administrator machine, transfer the identity without printing it to the terminal:
 
 ```sh
 bao read -field=role_id auth/approle/role/nixfleet-raspi-u5mi/role-id \
-  | ssh raspi-u5mi 'sudo tee /var/lib/nixfleet-secrets/role-id >/dev/null'
+  | ssh raspi-u5mi 'sudo tee /var/lib/nixfleet/role-id >/dev/null'
 bao write -f -field=secret_id auth/approle/role/nixfleet-raspi-u5mi/secret-id \
-  | ssh raspi-u5mi 'sudo tee /var/lib/nixfleet-secrets/secret-id >/dev/null'
+  | ssh raspi-u5mi 'sudo tee /var/lib/nixfleet/secret-id >/dev/null'
 ```
 
-Repeat with a separate role for every fleet node. Nodes without declared secrets need no KV read permissions; give them only the default policy for token renewal. Until identity files are provisioned, the running agent reports authentication errors and retries. Keep these files outside Git and the Nix store. When adding other secrets, extend only the relevant host policies. The module neither configures OpenBao nor creates host identities.
+Repeat with a separate `nixfleet-<hostname>` role and identity for every fleet node, using the shared `nixfleet-read` policy. This includes nodes without currently declared secrets. After writing both identity files, filesystem notifications trigger the agent's start. Keep these files outside Git and the Nix store. New secrets below `kv/data/nixfleet/` are covered by the existing policy. The module neither configures OpenBao nor creates host identities.
 
 ## Operate
 
-After deploying the configuration and provisioning the identity, restart the agent and inspect its log:
+After deploying the configuration and provisioning the identity, inspect the service and its log. The path unit starts the agent automatically when both identity files have been written. Use `sudo systemctl start nixfleet-secrets` for a manual attempt, or `restart` when replacing identity files for an already running agent:
 
 ```sh
-sudo systemctl restart nixfleet-secrets
+sudo systemctl status nixfleet-secrets nixfleet-secrets.path --no-pager
 sudo journalctl -u nixfleet-secrets -n 50 --no-pager
 ls -l /etc/wireless-secrets.conf
 sudo stat -Lc '%U:%G %a %n' /etc/wireless-secrets.conf
@@ -129,8 +138,8 @@ All options are under `nixfleet.services.secrets`.
 | --- | --- | --- |
 | `enable` | `true` on all nodes | Run the agent, also with an empty secret list. |
 | `address` | Fleet OpenBao address in the module | OpenBao HTTPS endpoint. |
-| `roleIdFile` | `/var/lib/nixfleet-secrets/role-id` | Absolute runtime path to the AppRole role ID. |
-| `secretIdFile` | `/var/lib/nixfleet-secrets/secret-id` | Absolute runtime path to the reusable AppRole secret ID. |
+| `roleIdFile` | `/var/lib/nixfleet/role-id` | Absolute runtime path to the AppRole role ID. |
+| `secretIdFile` | `/var/lib/nixfleet/secret-id` | Absolute runtime path to the reusable AppRole secret ID. |
 | `interval` | `3m` | Static KV-v2 polling interval. |
 | `secrets.<name>.path` | Required | KV-v2 API path including `/data/`. |
 | `secrets.<name>.destination` | Required | Unique absolute consumer symlink pointing to `/var/lib/nixfleet/secrets/<name>`. |
@@ -139,4 +148,4 @@ All options are under `nixfleet.services.secrets`.
 | `secrets.<name>.group` | `root` | File group. |
 | `secrets.<name>.mode` | `0600` | Four-digit octal file permissions. |
 
-Set `nixfleet.services.secrets.enable = false` to disable the updater on a Raspberry while preserving its existing WLAN file.
+Set `nixfleet.services.secrets.enable = false` to disable the updater and its path watcher on a Raspberry while preserving its existing WLAN file. For a temporary manual stop, stop both units with `sudo systemctl stop nixfleet-secrets.path nixfleet-secrets.service`.
