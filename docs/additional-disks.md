@@ -84,3 +84,7 @@ systemctl --failed
 Also inspect `findmnt '/.<serial>'`, substituting the configured serial. Confirm ext4 on the correct additional partition, `/data` bound from that filesystem's `data/` directory, and unchanged OS and home mounts. Routine future deployments reuse the existing filesystem; they do not recreate it. Keep or remove the temporary `~/nixfleet-storage` snapshot as appropriate after verification.
 
 The [Q1RS instructions](wy-q1rs.md#external-data-ssd) show the exact identity and commands for that host.
+
+## Renaming an existing base mount
+
+An existing disk can adopt the serial-based mount naming without recreating its filesystem. Change the base mount and all bind sources and dependencies together, retaining the filesystem UUID and existing directories. Do not follow the initialization steps above for an existing populated disk. If boot-critical paths such as `/nix` or `/var` use the disk, stage the change with `nixos-rebuild boot` and reboot instead of performing a live switch. The [Elo2 migration](wy-elo2.md#rename-the-existing-base-mount-without-formatting) documents the coordinated comin stop, boot-only deployment and verification.

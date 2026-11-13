@@ -1,39 +1,44 @@
 { ... }:
 
+let
+  diskSerial = "1772602008000301";
+  storageMount = "/.${diskSerial}";
+in
 {
-  fileSystems."/.storage" = {
+  # Base-mount changes affect /nix and /var; use the boot-only migration in docs/wy-elo2.md.
+  fileSystems."${storageMount}" = {
     device = "/dev/disk/by-uuid/0d371ee3-4c9c-4e7b-ac92-172194d93045";
     fsType = "ext4";
     neededForBoot = true;
   };
 
   fileSystems."/nix" = {
-    device = "/.storage/nix";
+    device = "${storageMount}/nix";
     fsType = "none";
     options = [ "bind" ];
-    depends = [ "/.storage" ];
+    depends = [ storageMount ];
     neededForBoot = true;
   };
 
   fileSystems."/var" = {
-    device = "/.storage/var";
+    device = "${storageMount}/var";
     fsType = "none";
     options = [ "bind" ];
-    depends = [ "/.storage" ];
+    depends = [ storageMount ];
     neededForBoot = true;
   };
 
   fileSystems."/home" = {
-    device = "/.storage/home";
+    device = "${storageMount}/home";
     fsType = "none";
     options = [ "bind" ];
-    depends = [ "/.storage" ];
+    depends = [ storageMount ];
   };
 
   fileSystems."/data" = {
-    device = "/.storage/data";
+    device = "${storageMount}/data";
     fsType = "none";
     options = [ "bind" ];
-    depends = [ "/.storage" ];
+    depends = [ storageMount ];
   };
 }
