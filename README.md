@@ -290,6 +290,7 @@ Local tooling requires Nix and Just; configuration inspection also requires jq, 
 - [Adding additional disks](docs/additional-disks.md): Identify a disk, configure serial-based mounts, initialize it separately with Disko and deploy through comin.
 - [Existing storage mount migration](docs/wy-elo2.md): Rename a boot-critical SSD mount without formatting, using a boot-only deployment and verified rollback path.
 - [Network and firewall](docs/network.md): Network profiles, interface overrides, firewall policy and DNSSEC exceptions.
+- [Secrets](docs/secrets.md): Persistent OpenBao secret files, optional templates, host identity provisioning and WLAN integration.
 - [Automatic reboots](docs/reboots.md): Reboot eligibility, immediate or scheduled checks, disabling reboots and tests.
 - [Atuin](docs/atuin.md): Shell history integration, package selection, release compatibility and configuration files.
 - [Collectd](docs/collectd.md): Monitoring plugins, Prometheus endpoint and systemd network-online dependencies.

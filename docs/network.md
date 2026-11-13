@@ -34,6 +34,8 @@ The base supplies the configured fleet domain, enables systemd-networkd and disa
 
 U5MI keeps its explicit `wlan0` networkd configuration with `RequiredForOnline = "no"`. 5ZHD keeps the absence of that definition. The existing Pi `networking.useDHCP` values from the generated hardware modules are retained. Wait-online behavior, collectd's `Requires` and `After` dependencies, interface names and wireless secret locations remain unchanged.
 
+The Raspberry profile declares `/etc/wireless-secrets.conf` for the fleet-wide [OpenBao secret updater](secrets.md), using the shared `huuskontor` secret. The file persists across reboots, and WLAN has no dependency on the updater or OpenBao availability. Keep or provision the initial file before relying on WLAN.
+
 For example, `hosts/raspi-u5mi/network.nix` imports the Raspberry profile and adds its `wlan0` definition. A host can override an Ethernet default directly:
 
 ```nix

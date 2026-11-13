@@ -9,6 +9,7 @@ Domain names in examples use `example.org` and its subdomains; replace them with
 - [OpenSSH, locate and resolved](#openssh-locate-and-resolved)
 - [Atuin](#atuin)
 - [Collectd](#collectd)
+- [Secrets](#secrets)
 - [Comin deployment confirmation](#comin-deployment-confirmation)
 - [Comin reboots](#comin-reboots)
 - [Inspect effective values](#inspect-effective-values)
@@ -18,6 +19,10 @@ Domain names in examples use `example.org` and its subdomains; replace them with
 This reference covers the public settings and aliased configuration subtrees below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. OpenSSH `settings` and resolved `settings` retain the complete native settings subtrees, including their upstream validation and defaults. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
 
 Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).
+
+## Secrets
+
+`nixfleet.services.secrets` renders persistent files from OpenBao KV-v2 secrets. The default template writes the `value` field unchanged; optional templates compose other file formats. Consumers do not depend on the agent or OpenBao. See the [complete options, examples and host enrollment procedure](secrets.md). The agent runs on all nodes, including nodes without declared secrets. The Raspberry profile adds the shared `huuskontor` WLAN secret.
 
 ## Common settings
 

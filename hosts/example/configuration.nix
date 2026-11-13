@@ -71,6 +71,17 @@
   # nixfleet.services.locate.enable = false;
   # nixfleet.services.resolved.enable = false;
 
+  # Persistent OpenBao KV-v2 files; the default template writes the value field.
+  # Provision the host's AppRole identity separately; see docs/secrets.md.
+  # nixfleet.services.secrets = {
+  #   enable = true;
+  #   secrets.api-token = {
+  #     path = "kv/data/nixfleet/shared/api-token";
+  #     destination = "/var/lib/myservice/token";
+  #     template = "{{ .value }}";
+  #   };
+  # };
+
   # NixOS 26.05 resolver overrides; domain exceptions belong in network.nix.
   # nixfleet.services.resolved.settings.Resolve.DNSSEC = "no";
   # nixfleet.services.resolved.settings.Resolve.DNSOverTLS = "opportunistic";

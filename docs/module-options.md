@@ -25,6 +25,7 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | `modules/common/firewall.nix` | `nixfleet.common.firewall.enable`, `.nftables.enable`, `.allowedTCPPorts`, `.allowedUDPPorts` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/collectd.nix` | `nixfleet.services.collectd.enable`, `.buildMinimalPackage`, `.extraConfig`, `.plugins` |
+| `modules/services/secrets.nix` | `nixfleet.services.secrets.enable`, `.address`, `.roleIdFile`, `.secretIdFile`, `.interval`, `.secrets` |
 | `modules/services/openssh.nix` | `nixfleet.services.openssh.enable`, `.settings.*` |
 | `modules/services/locate.nix` | `nixfleet.services.locate.enable` |
 | `modules/services/resolved.nix` | `nixfleet.services.resolved.enable`, `.settings.*` on 26.05 or `.dnssec` and `.extraConfig` on 25.05 |
