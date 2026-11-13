@@ -287,6 +287,7 @@ Local tooling requires Nix and Just; configuration inspection also requires jq, 
 - [Deployment](docs/deployment.md): Deploy-key bootstrap, Git branches, confirmation, retention and local emergency procedures.
 - [Troubleshooting](docs/troubleshooting.md): DNS-blocked fetches, interrupted switches, unavailable comin RPC and deployment-state recovery.
 - [Boot profiles](docs/boot.md): Shared UEFI defaults, boot profiles, kernel settings and bootloader installation.
+- [External data disks](docs/external-disks.md): Identify a disk, configure serial-based mounts, initialize it separately with Disko and deploy through comin.
 - [Network and firewall](docs/network.md): Network profiles, interface overrides, firewall policy and DNSSEC exceptions.
 - [Automatic reboots](docs/reboots.md): Reboot eligibility, immediate or scheduled checks, disabling reboots and tests.
 - [Atuin](docs/atuin.md): Shell history integration, package selection, release compatibility and configuration files.

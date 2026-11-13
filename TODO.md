@@ -1,6 +1,6 @@
 # Automatic bootstrap
 
-Wie können die normalen /etc/nisxos Sachen automatisch in nixfleet config überführt werden?
+Wie können die normalen /etc/nixos Sachen automatisch in nixfleet config überführt werden?
 
 # nixos anywhere
 
