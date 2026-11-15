@@ -9,11 +9,11 @@
 - `interactiveShellInit` aliases `environment.interactiveShellInit`: initialization code for interactive shells, including functions.
 - `loginShellInit` aliases `environment.loginShellInit`: initialization code for login shells.
 
-The fleet adds overridable defaults for `la = "ls -A"`, `.. = "cd .."` and `... = "cd ../.."`. Native NixOS aliases such as `ls`, `ll` and `l` retain their upstream values. Initialization hooks have no additional fleet defaults; native modules and hosts can contribute text normally.
+`site/common/shell.nix` supplies overridable defaults for `la = "ll -A"`, `syc = "systemctl"`, `joc = "journalctl"`, `nec = "networkctl"` and `rec = "resolvectl"`. Native NixOS aliases such as `ls`, `ll` and `l` retain their upstream values. Initialization hooks have no additional fleet defaults; native modules and hosts can contribute text normally.
 
 Use portable sh syntax in the common initialization hooks. Shell-specific code belongs in native options such as `programs.bash.interactiveShellInit`; the Atuin module keeps its own shell integration there or in the native Atuin module. The new interface does not change a user's default shell or replace existing shell initialization.
 
-The shared module configures interactive Bash history through `programs.bash.interactiveShellInit`. These settings apply to all users, including root, when they start a new interactive Bash session. Users can override them later in their own `.bashrc`; hosts can append overrides through `programs.bash.interactiveShellInit = lib.mkAfter ...`. These Bash settings do not configure Atuin's separate history database or filters; those belong under `nixfleet.services.atuin.settings`.
+`site/common/shell.nix` configures interactive Bash history through `programs.bash.interactiveShellInit`. These settings apply to all users, including root, when they start a new interactive Bash session. Users can override them later in their own `.bashrc`; hosts can append overrides through `programs.bash.interactiveShellInit = lib.mkAfter ...`. These Bash settings do not configure Atuin's separate history database or filters; those belong under `nixfleet.services.atuin.settings`.
 
 ## Host contributions
 
@@ -50,7 +50,7 @@ nixfleet.common.shell.shellAliases = lib.mkIf config.services.collectd.enable {
 
 The service owns these defaults rather than putting service knowledge in the common shell module. A host can override or disable either alias through the same `nixfleet.common.shell.shellAliases` option. Disabling collectd removes its aliases unless another module explicitly contributes them. The shell module only supplies command shortcuts; it does not grant permissions to execute them.
 
-The mandatory comin module contributes `cstatus = "sudo comin status"` and `clog = "sudo journalctl -fu comin"` through the same interface. Both are per-key defaults and can be overridden or disabled with null by a host.
+`site/services/comin.nix` contributes `cost = "sudo comin status"` and `colo = "sudo journalctl -fu comin"` through the same interface. Both are per-key defaults and can be overridden or disabled with null by a host.
 
 ## Inspect and activate
 

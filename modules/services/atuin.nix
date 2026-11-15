@@ -6,31 +6,7 @@ let
   native = lib.versionAtLeast lib.trivial.release "26.05";
   toml = pkgs.formats.toml { };
 
-  settings = lib.recursiveUpdate {
-    update_check = false;
-    sync_address = "http://blubox.heldenzeit.net:8888";
-    auto_sync = true;
-    filter_mode = "host";
-    style = "compact";
-    enter_accept = true;
-    show_help = false;
-    show_tabs = false;
-    prefers_reduced_motion = true;
-    keys = {
-      scroll_exits = false;
-      exit_past_line_start = false;
-      accept_past_line_end = false;
-    };
-    sync.records = true;
-    daemon.enabled = true;
-    search.filters = [ "global" "session" "host" ];
-    ui.columns = [
-      "duration"
-      { type = "time"; width = 7; }
-      { type = "host"; width = 9; }
-      "command"
-    ];
-  } (if native then {
+  settings = if native then {
     sync_frequency = "1m";
     search_mode = "daemon-fuzzy";
     search = {
@@ -49,13 +25,13 @@ let
       autostart = true;
       sync_frequency = 30;
     };
-  });
+  };
 in
 {
   # NixOS 25.05 has no programs.atuin option to alias. Keep the same field names
   # across both backends and preserve its existing TOML, hook and package choices.
   options.nixfleet.services.atuin = {
-    enable = lib.mkEnableOption "the fleet Atuin configuration" // { default = true; };
+    enable = lib.mkEnableOption "the Atuin configuration";
     package = lib.mkOption {
       type = lib.types.package;
       default = if native then pkgs.atuin else unstable.atuin;
@@ -68,7 +44,7 @@ in
     };
     flags = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ "--disable-up-arrow" ];
+      default = [ ];
       description = "Flags passed to the Atuin shell integration.";
     };
     settings = lib.mkOption {
@@ -97,9 +73,10 @@ in
     (lib.optionalAttrs (!native) (lib.mkIf cfg.enable {
       environment.systemPackages = [ cfg.package ];
       environment.etc."atuin/config.toml".source = toml.generate "atuin-config" cfg.settings;
-      programs.bash.interactiveShellInit = lib.mkIf cfg.enableBashIntegration ''
+      # Keep legacy integration before site and native Bash initialization.
+      programs.bash.interactiveShellInit = lib.mkIf cfg.enableBashIntegration (lib.mkBefore ''
         eval "$(${pkgs.atuin}/bin/atuin init bash ${lib.escapeShellArgs cfg.flags})"
-      '';
+      '');
     }))
   ];
 }

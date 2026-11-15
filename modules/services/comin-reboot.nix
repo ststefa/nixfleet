@@ -19,7 +19,7 @@ in
   options.nixfleet.services.comin.reboot = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
+      default = false;
       description = "Automatically reboot after a successful comin deployment when required.";
     };
     at = lib.mkOption {

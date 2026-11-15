@@ -11,12 +11,4 @@ in
       [ "nixfleet" "services" "resolved" name ]
       [ "services" "resolved" name ]
   ) ([ "enable" ] ++ (if nativeSettings then [ "settings" ] else [ "dnssec" "extraConfig" ]));
-
-  nixfleet.services.resolved = {
-    enable = lib.mkDefault true;
-  } // (if nativeSettings then {
-    settings.Resolve.DNSSEC = lib.mkDefault "allow-downgrade";
-  } else {
-    dnssec = lib.mkDefault "allow-downgrade";
-  });
 }

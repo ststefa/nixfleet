@@ -1,6 +1,6 @@
 # Nixfleet option reference
 
-Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Site policy is defined under `site/`, and technical defaults are defined in the linked implementation modules.
 
 <!-- TOC -->
 
@@ -10,24 +10,26 @@ Domain names in examples use `example.org` and its subdomains; replace them with
 - [Atuin](#atuin)
 - [Collectd](#collectd)
 - [Secrets](#secrets)
+- [OpenSearch roles](#opensearch-roles)
 - [Comin deployment confirmation](#comin-deployment-confirmation)
 - [Comin reboots](#comin-reboots)
 - [Inspect effective values](#inspect-effective-values)
 
 <!-- /TOC -->
 
-This reference covers the public settings and aliased configuration subtrees below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. OpenSSH `settings` and resolved `settings` retain the complete native settings subtrees, including their upstream validation and defaults. The tables describe fleet defaults; host overrides and contributions from native modules can change the effective value.
+This reference covers the public settings and aliased configuration subtrees below `nixfleet.*`, including the two fields of the comin confirmation submodule. Values below the open Atuin `settings` and collectd `plugins` trees are configuration data, not separately declared NixOS options. OpenSSH `settings` and resolved `settings` retain the complete native settings subtrees, including their upstream validation and defaults. The tables describe effective fleet defaults with `site/site-defaults.nix` imported. Standalone modules supply technical defaults and use enable options for service activation. Host overrides and native contributions can change the effective values. See the [site policy inventory](../site/README.md).
 
 Every host created by `mkHost` receives these modules. Put host overrides in its `default.nix` or `configuration.nix`. Common scalar values and individual Atuin settings are overridable defaults; a normal host assignment is sufficient. Aliases preserve the native NixOS types and merge rules. See [the naming convention and alias explanation](module-options.md).
 
 ## Secrets
 
-`nixfleet.services.secrets` renders persistent files from OpenBao KV-v2 secrets. The default template writes the `value` field unchanged; optional templates compose other file formats. Consumers do not depend on the agent or OpenBao. See the [complete options, examples and host enrollment procedure](secrets.md). The agent runs on all nodes, including nodes without declared secrets. The Raspberry profile adds the shared `huuskontor` WLAN secret.
+`nixfleet.services.secrets` renders persistent files from OpenBao KV-v2 secrets. The default template writes the `value` field unchanged; optional templates compose other file formats. Consumers do not depend on the agent or OpenBao. See the [complete options, examples and host enrollment procedure](secrets.md). The agent runs on all nodes, including nodes without declared secrets. `site/common/wireless.nix` adds the shared `huuskontor` WLAN secret when wireless is enabled. The standalone secret updater defaults to disabled and requires an OpenBao address when enabled.
 
 ## Common settings
 
 | Option | Type | Fleet default | Meaning |
 | --- | --- | --- | --- |
+| `nixfleet.common.packages.include` | List of packages | Selection in `site/common/packages.nix` | Shared system package set before exclusions. |
 | `nixfleet.common.packages.exclude` | List of packages | `[ ]` | Remove packages from the shared package set only. Other modules can still install them. |
 | `nixfleet.common.sudo.enable` | Boolean | `true` | Enable sudo. Alias of `security.sudo.enable`. |
 | `nixfleet.common.sudo.wheelNeedsPassword` | Boolean | `false` | Require a password for wheel sudo access when true. Alias of `security.sudo.wheelNeedsPassword`. |
@@ -41,7 +43,7 @@ Every host created by `mkHost` receives these modules. Put host overrides in its
 | `nixfleet.common.nix.gc.dates` | Calendar string on 25.05; list of calendar strings on 26.05, also accepting a single string | `"04:00"` | Run daily at 04:00 in the host timezone. Alias of `nix.gc.dates`. |
 | `nixfleet.common.nix.gc.persistent` | Boolean | `true` | Catch up missed GC timer runs when the timer becomes active again. Alias of `nix.gc.persistent`. |
 | `nixfleet.common.nix.gc.options` | String | `"--delete-older-than 7d"` | Arguments passed to `nix-collect-garbage`, including its old-generation cleanup policy. Alias of `nix.gc.options`. |
-| `nixfleet.common.network.domain` | Null or hostname string | Fleet domain configured in `modules/network/common.nix` | Alias of `networking.domain`. |
+| `nixfleet.common.network.domain` | Null or hostname string | Fleet domain configured in `site/common/network.nix` | Alias of `networking.domain`. |
 | `nixfleet.common.network.useDHCP` | Boolean | `false` in the standard profile; existing hardware default on the Pis | Alias of `networking.useDHCP`; profile-level behavior is retained. |
 | `nixfleet.common.network.useNetworkd` | Boolean | `true` in the Raspberry profile; native default otherwise | Alias of `networking.useNetworkd`. Both profiles use explicit systemd-networkd units. |
 | `nixfleet.common.network.dhcpcd.enable` | Boolean | `false` | Alias of `networking.dhcpcd.enable`. |
@@ -74,7 +76,7 @@ Defaults timestamp_timeout=60
 
 Unlike the scalar defaults, this fragment is an ordinary additive definition with `lib.mkBefore`. A `mkDefault` string would be discarded when native NixOS modules add their own normal-priority sudoers text. Host additions to `extraConfig` merge as lines. Replacing the entire result with `lib.mkForce` also removes native contributions, not just this fragment.
 
-The shared package module defines the package set in [modules/common/packages.nix](../modules/common/packages.nix). Excluding a package does not disable related services or remove packages added elsewhere. Additional native sudo, locale and console options remain available through their original namespaces; the common aliases cover only the fields listed above.
+The site defines the package set in [site/common/packages.nix](../site/common/packages.nix). `nixfleet.common.packages.include` selects that set, and `.exclude` subtracts packages before it is added to `environment.systemPackages`. Excluding a package does not disable related services or remove packages added elsewhere. Additional native sudo, locale and console options remain available through their original namespaces; the common aliases cover only the fields listed above.
 
 Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an explicit seven-day policy on the Wyse hosts, which previously passed no extra GC arguments. Setting `nixfleet.common.nix.gc.automatic = false` disables the timer. Comin's deployment retention is a separate policy; GC cannot delete store paths still protected by GC roots. The common Nix module also enables `nix-command` and `flakes` directly under `nix.settings.experimental-features`; hosts can add features through that native list.
 
@@ -82,7 +84,7 @@ Shared GC applies to all four hosts, enabling automatic GC on U5MI and adding an
 
 | Option | Type | Fleet default | Meaning |
 | --- | --- | --- | --- |
-| `nixfleet.common.shell.shellAliases` | Attribute set of strings, paths or null | `la`, `..` and `...`, plus native and service contributions | Alias of `environment.shellAliases`. Override individual keys; use null to disable an alias. |
+| `nixfleet.common.shell.shellAliases` | Attribute set of strings, paths or null | Site aliases from `site/common/shell.nix` and `site/services/comin.nix`, plus native contributions | Alias of `environment.shellAliases`. Override individual keys; use null to disable an alias. |
 | `nixfleet.common.shell.shellInit` | Lines of text | Native contributions | Alias of `environment.shellInit`; portable shell initialization. |
 | `nixfleet.common.shell.interactiveShellInit` | Lines of text | Native contributions | Alias of `environment.interactiveShellInit`; interactive-shell functions and setup. |
 | `nixfleet.common.shell.loginShellInit` | Lines of text | Native contributions | Alias of `environment.loginShellInit`; login-shell setup. |
@@ -149,6 +151,38 @@ Shared settings include the synchronization endpoint configured in `modules/serv
 | `nixfleet.services.collectd.plugins` | Attribute set of text fragments | Existing ten-plugin monitoring set | Add or override plugin configurations; each shared plugin fragment is a default. |
 
 These four fields alias `services.collectd` options. The effective `extraConfig` includes the native generated configuration, not just our appended fragment. The plugin map is open-ended; plugin names and contents are interpreted by collectd. Removing a shared plugin requires replacing the plugin map using native NixOS override rules, rather than assigning an empty additive map. The Prometheus plugin's default port is 9103; if changing it through its plugin text, adjust the firewall configuration as well. See [collectd configuration and systemd ordering](collectd.md).
+
+## OpenSearch roles
+
+The two roles configure native NixOS services and default to disabled. Assign them in host files. Q1RS enables the server; Elo2 enables the client. The flake only imports the role definitions and registers generic checks, without host-specific logging logic. See [OpenSearch logging](opensearch.md) for OpenBao setup, certificates and operation.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `nixfleet.roles.opensearch.server.enable` | `false` | Run OpenSearch, Dashboards and the Vector aggregator, including the local journal. |
+| `nixfleet.roles.opensearch.server.clusterName` | `nixfleet-logs` from site defaults | OpenSearch cluster name; the generic implementation defaults to `opensearch`. |
+| `nixfleet.roles.opensearch.server.dataDir` | `/data/opensearch` | Persistent backend data, with a required mount dependency. |
+| `nixfleet.roles.opensearch.server.vectorDataDir` | `/data/vector` | Aggregator buffers and checkpoints. |
+| `nixfleet.roles.opensearch.server.heap` | `4g` | Initial and maximum JVM heap. |
+| `nixfleet.roles.opensearch.server.retentionDays` | `90` | Index deletion age. |
+| `nixfleet.roles.opensearch.server.bufferBytes` | `4294967296` | Persistent buffer capacity per output. |
+| `nixfleet.roles.opensearch.server.vectorPort` | `6000` | Plaintext Vector TCP listener. |
+| `nixfleet.roles.opensearch.server.syslogPort` | `514` | Plaintext Syslog TCP and UDP listeners. |
+| `nixfleet.roles.opensearch.server.dashboards.publicUrl` | `null` | HTTPS origin; null keeps the UI on loopback HTTP port 5601. |
+| `nixfleet.roles.opensearch.server.dashboards.certificateFile` | `/var/lib/opensearch-dashboards/tls/fullchain.pem` | Browser-facing PEM certificate chain. |
+| `nixfleet.roles.opensearch.server.dashboards.keyFile` | `/var/lib/opensearch-dashboards/tls/privkey.pem` | Browser-facing PEM private key. |
+| `nixfleet.roles.opensearch.server.oidc.enable` | `false` | Enable OIDC alongside the local recovery login; requires HTTPS. |
+| `nixfleet.roles.opensearch.server.oidc.discoveryUrl` | OpenBao provider `opensearch` | Provider metadata URL. |
+| `nixfleet.roles.opensearch.server.oidc.scopes` | `[ "openid" "groups" "opensearch" ]` from site defaults | Scopes requested by Dashboards; the generic default is `[ "openid" ]`. |
+| `nixfleet.roles.opensearch.server.oidc.groups.{admin,user,guest}` | `osd_admin`, `osd_user`, `osd_guest` from site defaults | Group names mapped to the three access levels when OIDC is enabled. |
+| `nixfleet.roles.opensearch.server.oidc.clientIdFile` | `/var/lib/opensearch-dashboards/oidc/client-id` | Runtime file containing the generated OIDC client ID. |
+| `nixfleet.roles.opensearch.server.oidc.clientSecretFile` | `/var/lib/opensearch-dashboards/oidc/client-secret` | Runtime file containing its secret. |
+| `nixfleet.roles.opensearch.client.enable` | `false` | Forward the local journal through Vector. |
+| `nixfleet.roles.opensearch.client.endpoint` | `obs.heldenzeit.net:6000` | Aggregator host:port; the role explicitly selects plaintext HTTP for the Vector protocol. |
+| `nixfleet.roles.opensearch.client.bufferBytes` | `1073741824` | Local persistent outbound buffer capacity. |
+
+Site-dependent values are centralized in [`site/roles/opensearch.nix`](../site/roles/opensearch.nix) as overridable option assignments. The standalone implementation requires an endpoint for an enabled client and provider/group parameters for enabled OIDC. Host assignments override site defaults normally.
+
+The server role currently requires NixOS 26.05 or newer on x86_64 Linux. Clients also work on the fleet's older Pi systems using the stable input's Vector and journalctl. Additional native `services.vector.settings` contributions remain available; passwords use the native file secret backend and never enter Nix configuration values.
 
 ## Comin deployment confirmation
 

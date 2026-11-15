@@ -34,9 +34,7 @@
           ./modules/common/nix.nix
           ./modules/common/shell.nix
           ./modules/common/firewall.nix
-          ./modules/common/timeZone.nix
-          ./modules/common/i18n.nix
-          ./modules/common/console.nix
+          ./modules/common/regional.nix
           ./modules/common/users.nix
           ./modules/common/sudo.nix
           ./modules/services/resolved.nix
@@ -46,6 +44,8 @@
           ./modules/services/collectd.nix
           ./modules/services/locate.nix
           ./modules/services/secrets.nix
+          ./modules/roles/opensearch
+          ./site/site-defaults.nix
           (./hosts + "/${hostname}/default.nix")
         ];
       };
@@ -75,6 +75,8 @@
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
           touch "$out"
         '';
+      } // inputs.nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+        logging = import ./modules/roles/opensearch/tests { inherit pkgs; nixpkgs = inputs.nixpkgs; };
       });
 
     nixosConfigurations = {

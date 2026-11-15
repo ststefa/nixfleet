@@ -1,0 +1,61 @@
+raw = .
+message = string(raw.message) ?? string(raw.MESSAGE) ?? ""
+hostname = string(raw.hostname) ?? string(raw.host) ?? string(raw._HOSTNAME) ?? "unknown"
+event_time = now()
+if is_timestamp(raw.timestamp) { event_time = raw.timestamp }
+. = {
+  "@timestamp": event_time,
+  "message": message,
+  "host": {"name": hostname},
+  "event": {"original": message, "dataset": "system"},
+  "journal": raw
+}
+unit = to_string(raw._SYSTEMD_UNIT) ?? ""
+if unit != "" { .systemd = {"unit": unit} }
+identifier = string(raw.SYSLOG_IDENTIFIER) ?? string(raw.appname) ?? ""
+if identifier != "" { .process = {"name": identifier} }
+priority, priority_error = to_int(raw.PRIORITY)
+if raw.PRIORITY != null && priority_error == null { .log = {"syslog": {"severity": {"code": priority}}} }
+
+# Application fields never overwrite trusted journal metadata.
+if starts_with(strip_whitespace(message), "{") {
+  application, json_error = parse_json(message)
+  if json_error == null && is_object(application) {
+    .application = application
+  } else {
+    .error = {"message": "Message starts with JSON but is not a valid JSON object"}
+  }
+}
+
+# Linux iptables/nftables log tokens; retain the original line in every case.
+addresses, address_error = parse_regex(message, r'\bSRC=(?P<src>\S+)\s+DST=(?P<dst>\S+)')
+protocol, protocol_error = parse_regex(message, r'\bPROTO=(?P<protocol>\S+)')
+if address_error == null && protocol_error == null {
+  .event.dataset = "firewall"
+  .event.category = ["network"]
+  .observer = {"hostname": hostname}
+  .network = {"transport": downcase(string!(protocol.protocol))}
+  .source = {}
+  .destination = {}
+  src = string!(addresses.src)
+  dst = string!(addresses.dst)
+  if (is_ipv4(src) || is_ipv6(src)) && (is_ipv4(dst) || is_ipv6(dst)) {
+    .source.ip = src
+    .destination.ip = dst
+  } else {
+    .error = {"message": "Invalid firewall source or destination IP"}
+  }
+  ports, port_error = parse_regex(message, r'\bSPT=(?P<src>\d+)\s+DPT=(?P<dst>\d+)')
+  if port_error == null {
+    .source.port = to_int!(ports.src)
+    .destination.port = to_int!(ports.dst)
+  }
+  upper = upcase(message)
+  if contains(upper, "DROP") {
+    .event.action = "drop"
+  } else if contains(upper, "REJECT") {
+    .event.action = "reject"
+  } else if contains(upper, "ACCEPT") {
+    .event.action = "accept"
+  }
+}

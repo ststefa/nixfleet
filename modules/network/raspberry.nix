@@ -19,14 +19,5 @@
   networking.wireless = {
     enable = lib.mkDefault true;
     secretsFile = lib.mkDefault "/etc/wireless-secrets.conf";
-    networks."Huuskontor".pskRaw = lib.mkDefault "ext:psk";
-  };
-
-  nixfleet.services.secrets = {
-    secrets.huuskontor = {
-      path = lib.mkDefault "kv/data/nixfleet/shared/huuskontor";
-      destination = lib.mkDefault "/etc/wireless-secrets.conf";
-      template = lib.mkDefault "psk={{ .psk }}\n";
-    };
   };
 }

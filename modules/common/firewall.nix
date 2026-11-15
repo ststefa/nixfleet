@@ -18,7 +18,7 @@ in
     # Separate fleet defaults from additive native service port contributions.
     allowedTCPPorts = lib.mkOption {
       type = lib.types.listOf lib.types.port;
-      default = [ 22 80 443 ];
+      default = [ ];
       description = "Fleet TCP ports, merged with native service and host port declarations.";
     };
     allowedUDPPorts = lib.mkOption {

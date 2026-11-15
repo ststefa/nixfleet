@@ -7,6 +7,7 @@
 - [Firewall](#firewall)
 - [Host-specific boot and storage](#host-specific-boot-and-storage)
 - [External data SSD](#external-data-ssd)
+- [Central logging](#central-logging)
 - [Serial console](#serial-console)
 - [Source management](#source-management)
 - [Alignment validation](#alignment-validation)
@@ -83,6 +84,10 @@ sudo nix --extra-experimental-features 'nix-command flakes' run \
 ```
 
 Do not run the host's full `--flake .#wy-q1rs` Disko plan: it also declares the internal system SSD. After successful initialization, push the configuration and let comin activate the mounts. Verify `findmnt /.2025041501525`, `findmnt /data` and `systemctl --failed`. This documentation and the declaration do not imply that initialization has already taken place.
+
+## Central logging
+
+`logging.nix` enables the OpenSearch server role with Dashboards at `https://osd.heldenzeit.net`, native HTTPS and OpenBao OIDC. OpenSearch data and Vector buffers use `/data`. Certbot on apume uploads certificates as `rsq1`; the host authorizes its public SSH key and prepares the destination permissions. OpenBao provider/client creation remains a manual administrative step. See [OpenSearch logging](opensearch.md) for the exact commands, certificate paths and first-start sequence. The declaration alone does not imply that OIDC or certificate delivery has been completed.
 
 ## Serial console
 

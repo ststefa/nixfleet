@@ -48,7 +48,7 @@ sudo cat /var/lib/comin/ssh/id_ed25519.pub
 
 In the git server, open the repos settings -> deploy Keys and register each host's public key as `comin@<hostname>`, with read access only. Until the key is authorized, comin's fetch attempts will fail; registering the key allows subsequent polls to work. If an appropriate private key already exists at the configured path, it is reused.
 
-Configure the repository URL and independently verified Git server SSH host key in `modules/services/comin.nix`; this guide uses `git.example.org` as a placeholder. A real server-key rotation requires an independently verified update of that public host key.
+Configure the repository URL and independently verified Git server SSH host key in `site/services/comin.nix`; this guide uses `git.example.org` as a placeholder. A real server-key rotation requires an independently verified update of that public host key.
 
 ## First publication and activation
 

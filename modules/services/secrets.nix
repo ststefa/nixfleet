@@ -54,11 +54,10 @@ let
 in
 {
   options.nixfleet.services.secrets = {
-    enable = lib.mkEnableOption "persistent secret files from OpenBao" // { default = true; };
+    enable = lib.mkEnableOption "persistent secret files from OpenBao";
 
     address = lib.mkOption {
       type = lib.types.str;
-      default = "https://bao.heldenzeit.net";
       description = "OpenBao server address.";
     };
 
@@ -112,7 +111,7 @@ in
           };
           mode = lib.mkOption {
             type = lib.types.strMatching "0[0-7]{3}";
-            default = "0600";
+            default = "0400";
             description = "Permissions of the rendered file.";
           };
         };

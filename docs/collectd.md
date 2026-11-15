@@ -8,7 +8,7 @@
 
 <!-- /TOC -->
 
-`mkHost` imports `modules/services/collectd.nix` for every host. It preserves the existing collectd plugin set, minimal package build, 30-second collection interval, FQDN hostname and Prometheus endpoint on TCP 9103. Host configurations no longer duplicate the collectd block or its systemd dependencies. The firewall opening for TCP 9103 is owned by this module and is present only while collectd is enabled.
+`mkHost` imports `modules/services/collectd.nix` for every host. `site/services/collectd.nix` enables monitoring and selects the plugin set, minimal package build and Prometheus endpoint on TCP 9103. The implementation supplies the 30-second collection interval, FQDN hostname and service dependencies. Host configurations no longer duplicate the collectd block or its systemd dependencies. The firewall opening for TCP 9103 is owned by this module and is present only while collectd is enabled.
 
 ## Fleet options
 

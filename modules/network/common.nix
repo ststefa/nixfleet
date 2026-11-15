@@ -8,17 +8,18 @@
       ([ "networking" ] ++ path)
   ) [ [ "domain" ] [ "useDHCP" ] [ "useNetworkd" ] [ "dhcpcd" "enable" ] ];
 
-  # Extend the native per-network submodule so defaults also cover networkd's
-  # generated DHCP networks, independently of interface names or profiles.
+  # Accept search domains from DHCP on explicit and generated network units.
   options.systemd.network.networks = lib.mkOption {
     type = lib.types.attrsOf (lib.types.submodule {
-      config.networkConfig.DNSSECNegativeTrustAnchors = lib.mkDefault [ "nom.cx" ];
+      config = {
+        dhcpV4Config.UseDomains = true;
+        dhcpV6Config.UseDomains = true;
+      };
     });
   };
 
   config = {
     nixfleet.common.network = {
-      domain = lib.mkDefault "heldenzeit.net";
       dhcpcd.enable = lib.mkDefault false;
     };
 

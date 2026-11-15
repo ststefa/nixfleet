@@ -8,6 +8,7 @@
     ../../modules/common/packages.nix
     ./disk-config.nix
     ./data-disk.nix
+    ./logging.nix
   ];
 
   users.users.root.openssh.authorizedKeys.keys = [

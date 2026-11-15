@@ -52,7 +52,7 @@ Secret names must start with a letter or digit and contain only letters, digits,
 
 ## Raspberry WLAN
 
-The Raspberry network profile adds this declaration on both Pis:
+`site/common/wireless.nix` adds this declaration when wireless is enabled. Both Pis select the Raspberry profile, which enables wireless.
 
 ```nix
 nixfleet.services.secrets = {
@@ -147,8 +147,8 @@ All options are under `nixfleet.services.secrets`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `enable` | `true` on all nodes | Run the agent, also with an empty secret list. |
-| `address` | Fleet OpenBao address in the module | OpenBao HTTPS endpoint. |
+| `enable` | `true` from site policy, `false` standalone | Run the agent, also with an empty secret list. |
+| `address` | Required, supplied by `site/services/secrets.nix` | OpenBao HTTPS endpoint. |
 | `roleIdFile` | `/var/lib/nixfleet/role-id` | Absolute runtime path to the AppRole role ID. |
 | `secretIdFile` | `/var/lib/nixfleet/secret-id` | Absolute runtime path to the reusable AppRole secret ID. |
 | `interval` | `3m` | Static KV-v2 polling interval. |

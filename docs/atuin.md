@@ -10,7 +10,7 @@ Domain names in examples use `example.org` and its subdomains; replace them with
 
 <!-- /TOC -->
 
-`mkHost` imports `modules/services/atuin.nix` for every host. Common sync, search, interface and keyboard settings are defined there once. The host files no longer contain repeated TOML or shell-integration blocks.
+`mkHost` imports `modules/services/atuin.nix` for every host. Shared activation, sync, interface and keyboard preferences are defined in `site/services/atuin.nix`. The implementation handles package selection and release-specific shell and daemon integration. The host files no longer contain repeated TOML or shell-integration blocks.
 
 The public interface is `nixfleet.services.atuin` with `enable`, `package`, `enableBashIntegration`, `flags` and `settings`. Field names match the native NixOS Atuin options. Individual settings are overridable defaults, so a host can change one setting without replacing the complete configuration:
 

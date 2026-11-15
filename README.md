@@ -29,7 +29,9 @@ GitOps configuration management for NixOS hosts using a central Git repository, 
 
 `mkHost` creates each explicitly registered NixOS configuration. Its `hostname` parameter selects `hosts/<hostname>/default.nix` and supplies the system hostname. `system` selects the platform, `mainUser` selects the shared administrator account, and the optional `nixpkgs` parameter selects a different Nixpkgs input. The function passes module dependencies through `specialArgs`; each module owns its configuration, upstream imports and package selection.
 
-Shared modules define operating-system policy and services. Boot and network profiles supply reusable defaults for hardware or interface families. Host files select profiles and provide exceptions through the normal NixOS module merge rules. The shared user module creates the primary user, its group, wheel membership and administrator SSH key. Services include comin, OpenSSH, resolved, locate, Atuin and collectd.
+Shared modules implement operating-system features and services. Site files supply shared infrastructure parameters and operating policy. Boot and network profiles supply reusable defaults for hardware or interface families. Host files select profiles and provide exceptions through the normal NixOS module merge rules. The shared user module creates the primary user, its group and wheel membership. `site/common/users.nix` supplies the administrator SSH key. Services include comin, OpenSSH, resolved, locate, Atuin and collectd.
+
+Optional roles compose several native services behind one host-facing interface. The [OpenSearch role directory](modules/roles/opensearch/README.md) owns its implementation, assets, package override and tests. Hosts enable the server or client role; the flake imports the role definitions and registers the generic check. One checkout manages exactly one site. The [role convention](docs/module-options.md#roles-and-site-defaults) separates parameterized implementation under `modules/`, shared data-center values under [`site/`](site/README.md) and host-specific activation or overrides. The flake imports `site/site-defaults.nix` once; that entry point groups policy under `common/`, `services/` and `roles/`. The convention applies to all modules.
 
 Flake inputs are pinned in `flake.lock`. Commit the lock file with configuration changes and update release inputs. Keep each system's `system.stateVersion` at its installation compatibility value when changing Nixpkgs versions.
 
@@ -38,6 +40,11 @@ Flake inputs are pinned in `flake.lock`. Commit the lock file with configuration
 ```text
 flake.nix                       # Inputs, shared module assembly and host registry
 flake.lock                      # Pinned input revisions
+site/
+  site-defaults.nix             # Central entry point for this checkout's one site
+  common/                       # DNS, access, regional and operating policy
+  services/                     # Service parameters and baseline activation
+  roles/<role>.nix              # Shared parameters for optional roles
 hosts/<hostname>/
   default.nix                   # Host entry point
   configuration.nix             # Host configuration and imports
@@ -50,6 +57,7 @@ modules/
   boot/                         # Shared boot defaults and hardware profiles
   network/                      # Shared network defaults and interface profiles
   services/                     # Service configuration and reboot management
+  roles/                        # Optional composed services with local assets and tests
 docs/                           # Option reference and operating procedures
 tests/                          # Isolated comin reboot tests
 Justfile                        # Evaluation, inspection and check commands
@@ -111,7 +119,7 @@ Keep the output name and `hostname` identical. Choose `mainUser` to match the ad
 
 Select a compatible Nixpkgs input; declare and pin an additional input if the installed release requires one. The [Example Host guide](hosts/example/README.md) explains profile and input selection.
 
-Run `just eval`, inspect the changes, then commit and push the complete configuration to `main`, including new files and any lock-file change. The Git remote, trusted SSH server key and shared administrator public key must match the fleet's configuration in the shared comin and user modules.
+Run `just eval`, inspect the changes, then commit and push the complete configuration to `main`, including new files and any lock-file change. The Git remote, trusted SSH server key and shared administrator public key must match the fleet's configuration in `site/services/comin.nix` and `site/common/users.nix`.
 
 ### 4. Transfer the committed source to the target
 
@@ -294,5 +302,6 @@ Local tooling requires Nix and Just; configuration inspection also requires jq, 
 - [Automatic reboots](docs/reboots.md): Reboot eligibility, immediate or scheduled checks, disabling reboots and tests.
 - [Atuin](docs/atuin.md): Shell history integration, package selection, release compatibility and configuration files.
 - [Collectd](docs/collectd.md): Monitoring plugins, Prometheus endpoint and systemd network-online dependencies.
+- [OpenSearch logging](docs/opensearch.md): Server/client roles, Vector and Syslog ingestion, native HTTPS, OpenBao OIDC setup and Certbot distribution.
 - [Raspberry Pi 5](docs/raspberry-pi-5.md): Hardware-specific kernel, firmware, storage and network requirements.
 - [Device-specific installation reference](docs/wy-q1rs.md): Storage layout, UEFI boot, serial-console configuration and installation validation.
