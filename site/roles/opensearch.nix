@@ -21,6 +21,11 @@
     };
   } // lib.optionalAttrs (options.services ? opensearch-dashboards) {
     services.opensearch-dashboards.settings = lib.mkIf config.nixfleet.roles.opensearch.server.enable {
+      uiSettings.overrides = {
+        dateFormat = lib.mkDefault "DD.MM.YYYY HH:mm:ss.SSS";
+        dateNanosFormat = lib.mkDefault "DD.MM.YYYY HH:mm:ss.SSSSSSSSS";
+        "dateFormat:dow" = lib.mkDefault "Monday";
+      };
       opensearch_security.session.ttl = lib.mkDefault (8 * 60 * 60 * 1000);
     };
   };

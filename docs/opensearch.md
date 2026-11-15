@@ -2,6 +2,8 @@
 
 The server role runs native OpenSearch, OpenSearch Dashboards and one Vector aggregator. The client role forwards the local journal. Debian clients will be managed separately by Puppet and use the same Vector interface; no Puppet resources belong in this repository.
 
+Date display is managed in `site/roles/opensearch.nix` through native Dashboards `uiSettings.overrides`: `dateFormat` is `DD.MM.YYYY HH:mm:ss.SSS`, `dateNanosFormat` uses nine fractional digits, and `dateFormat:dow` is `Monday`. These site settings apply to all tenants and are read-only in Advanced settings. The time zone continues to follow the browser.
+
 ## Assign roles
 
 ```nix
