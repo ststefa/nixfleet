@@ -185,6 +185,7 @@ The two roles configure native NixOS services and default to disabled. Assign th
 | `nixfleet.roles.opensearch.server.dashboards.keyFile` | `/var/lib/opensearch-dashboards/tls/privkey.pem` | Browser-facing PEM private key. |
 | `nixfleet.roles.opensearch.server.oidc.enable` | `false` | Enable OIDC alongside the local recovery login; requires HTTPS. |
 | `nixfleet.roles.opensearch.server.oidc.discoveryUrl` | OpenBao provider `opensearch` | Provider metadata URL. |
+| `nixfleet.roles.opensearch.server.oidc.subjectKey` | `"preferred_username"` from site defaults | ID token claim used as the username; the generic default is `"sub"`. |
 | `nixfleet.roles.opensearch.server.oidc.scopes` | `[ "openid" "groups" "opensearch" ]` from site defaults | Scopes requested by Dashboards; the generic default is `[ "openid" ]`. |
 | `nixfleet.roles.opensearch.server.oidc.groups.{admin,user,guest}` | `osd_admin`, `osd_user`, `osd_guest` from site defaults | Group names mapped to the three access levels when OIDC is enabled. |
 | `nixfleet.roles.opensearch.server.oidc.clientIdFile` | `/var/lib/opensearch-dashboards/oidc/client-id` | Runtime file containing the generated OIDC client ID. |

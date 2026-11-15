@@ -9,6 +9,7 @@
         clusterName = lib.mkDefault "nixfleet-logs";
         oidc = {
           discoveryUrl = lib.mkDefault "https://bao.heldenzeit.net/v1/identity/oidc/provider/opensearch/.well-known/openid-configuration";
+          subjectKey = lib.mkDefault "preferred_username";
           scopes = lib.mkDefault [ "openid" "groups" "opensearch" ];
           groups = {
             admin = lib.mkDefault "osd_admin";

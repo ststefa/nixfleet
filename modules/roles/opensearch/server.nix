@@ -63,6 +63,11 @@ in
         type = lib.types.str;
         description = "OIDC provider metadata URL, supplied by site configuration when OIDC is enabled.";
       };
+      subjectKey = lib.mkOption {
+        type = lib.types.str;
+        default = "sub";
+        description = "ID token claim used as the OpenSearch username. Must contain a nonempty, unique username.";
+      };
       scopes = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ "openid" ];

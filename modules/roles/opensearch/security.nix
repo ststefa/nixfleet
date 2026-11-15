@@ -27,7 +27,7 @@ let
             challenge = false;
             config = {
               openid_connect_url = cfg.oidc.discoveryUrl;
-              subject_key = "sub";
+              subject_key = cfg.oidc.subjectKey;
               roles_key = "groups";
               openid_connect_idp = {
                 enable_ssl = true;
