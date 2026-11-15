@@ -10,6 +10,9 @@
 
   # Keep native aliases such as ls, ll and l; add independent fleet defaults.
   nixfleet.common.shell.shellAliases = lib.mapAttrs (_: lib.mkDefault) {
+    # A usability hack that makes aliases work in a sudo context
+    # This would not usually be possible as sudo will not evaluate the alias
+    sudo = "sudo ";
     # ls
     la = "ll -A";
     # systemd
