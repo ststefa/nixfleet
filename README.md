@@ -276,6 +276,8 @@ Run these from the repository root. `just` lists the available recipes.
 | Command | Purpose |
 | --- | --- |
 | `just status [revision]` | Show each host's deployment progress towards the selected commit (default: local `HEAD`) over SSH. |
+| `just exec '<command>' [hosts...]` | Run a shell command in parallel over SSH on all flake hosts or selected hostnames, with host-prefixed output. |
+| `just fetch [hosts...]` | Run `sudo -n comin fetch` through `just exec` on all flake hosts or selected hostnames. |
 | `just update` | Update stable and unstable Nixpkgs inputs and evaluate all hosts; leave the separate Pi system input pinned. |
 | `just diff '<hostname>'` | Build the local configuration on the host over SSH and compare its packages with the running system, without activation. |
 | `just diff-lock` | Preview the stable and unstable input updates as a lockfile diff without changing `flake.lock`. |

@@ -194,6 +194,18 @@ These commands document the recovery procedure; a complete offline rebuild and r
 
 ## Validation commands
 
+Use `just exec '<command>' [hosts...]` to run a command on the fleet over SSH. The default host list comes from the local flake's `nixosConfigurations`. Optional hostnames select a subset and are validated against that list before any remote command runs. Hosts run in parallel, output lines include their hostname, and a remote command or SSH failure produces a nonzero exit status after the remaining commands finish. Quote the command to keep pipes, variables and redirects for the remote shell. Execution requires noninteractive SSH authentication; commands run without a terminal or standard input.
+
+```sh
+just exec 'hostname'
+just exec 'df -h /data' wy-q1rs wy-elo2
+just exec 'printf "%s\\n" "$HOSTNAME"; systemctl --failed' wy-q1rs
+just fetch
+just fetch wy-q1rs raspi-u5mi
+```
+
+`just fetch` invokes the same executor with `sudo -n comin fetch`, using each host's configured sudo access. A successful fetch can advance the normal comin deployment process. Use `just status` to inspect deployment progress afterwards.
+
 Use `just status` after pushing to see deployment progress for every host listed in the local flake. The target defaults to the local `HEAD`; `just status <revision>` selects another commit. The command resolves local Git revisions, queries hosts in parallel through their SSH aliases and reads `sudo -n comin status --json` and `/run/current-system`. It requires local Python 3 and noninteractive SSH and sudo access on each host. It does not fetch, build, deploy or reboot anything.
 
 The table reports the target commit, deployment state and comin's reboot flag. `applied` requires a successful deployment of the target whose output matches the running system. `already current` means comin has evaluated the target to the same system path that is already running, even if no new deployment was recorded. Testing activations are labelled separately. Offline hosts, paused agents, failures and pending confirmations remain visible; an old successful deployment alone does not prove that the target is current. A row is a snapshot, not a continuous check. Uncommitted changes are excluded from the target, and an unpushed local commit remains pending until comin sees it. This inspection command prints pending and failed host states without treating them as a global command failure; setup errors such as an invalid local revision do fail the command.

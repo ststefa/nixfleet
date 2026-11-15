@@ -3,6 +3,52 @@
 default:
     @just --list
 
+# Run a quoted shell command over SSH on all hosts or selected hostnames.
+[positional-arguments]
+exec command *targets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    remote_command=$1
+    shift
+    hosts=$(nix --extra-experimental-features 'nix-command flakes' eval \
+        --raw --no-update-lock-file "path:$PWD#nixosConfigurations" \
+        --apply 'hosts: builtins.concatStringsSep "\n" (builtins.attrNames hosts)')
+    targets=("$@")
+    if [ "${#targets[@]}" -eq 0 ]; then
+        while IFS= read -r host; do
+            if [ -n "$host" ]; then
+                targets+=("$host")
+            fi
+        done <<< "$hosts"
+    fi
+    for target in "${targets[@]}"; do
+        case $'\n'"$hosts"$'\n' in
+            *$'\n'"$target"$'\n'*) ;;
+            *) printf 'Unknown flake host: %s\n' "$target" >&2; exit 2 ;;
+        esac
+    done
+    pids=()
+    for target in "${targets[@]}"; do
+        (
+            ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
+                -o ServerAliveInterval=5 -o ServerAliveCountMax=2 \
+                "$target" "$remote_command" 2>&1 | sed "s/^/[$target] /"
+        ) &
+        pids+=("$!")
+    done
+    result=0
+    for pid in "${pids[@]}"; do
+        if ! wait "$pid"; then
+            result=1
+        fi
+    done
+    exit "$result"
+
+# Trigger comin fetching on all hosts or selected hostnames.
+[positional-arguments]
+fetch *targets:
+    @just exec 'sudo -n comin fetch' "$@"
+
 # Show deployment progress towards a commit on every configured host.
 [positional-arguments]
 status revision="HEAD":
