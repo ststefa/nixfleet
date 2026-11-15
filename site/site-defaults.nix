@@ -14,6 +14,7 @@
     ./services/collectd.nix
     ./services/comin.nix
     ./services/locate.nix
+    ./services/logind.nix
     ./services/openssh.nix
     ./services/resolved.nix
     ./services/secrets.nix

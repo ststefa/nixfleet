@@ -93,6 +93,14 @@ A testing branch must be based on the current main branch. The `test` operation 
 
 Protect `main` in the git server after its first publication: no force pushes, and use reviewed changes with appropriate checks. Testing branches also grant the ability to propose a running system configuration and need controlled write access.
 
+## User-manager shutdown during activation
+
+`site/services/logind.nix` sets `UserStopDelaySec=60s` for every host. It uses `services.logind.settings.Login.UserStopDelaySec = lib.mkDefault "60s"` on releases with the native settings option and `services.logind.extraConfig` on older releases. Host configuration can override the site default through the corresponding native option.
+
+This delays shutdown of a user's systemd manager for 60 seconds after their last session ends. A short SSH session followed by a Comin deployment can otherwise cause logind to stop the user manager while NixOS is reloading its units. The observed failure reports `user activation ... failed`, `Connection is closed` and switch exit status 4. The longer delay reduces the likelihood of this race. The countdown starts at logout, so it does not guarantee that every activation completes before shutdown. User services can continue running during this additional delay.
+
+NixOS does not automatically restart `systemd-logind` when its configuration changes. After deployment, the setting takes effect at the next boot or after an explicit `sudo systemctl restart systemd-logind`. Check the running value with `busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager UserStopDelayUSec`; 60 seconds is returned as `t 60000000`.
+
 ## Pause, retention and recovery
 
 The shared comin configuration also enables automatic reboots when a successful boot deployment requires one. Without an explicit schedule the reboot is immediate; `nixfleet.services.comin.reboot.at = "*-*-* 04:00:00";` defers the check to the configured calendar time. See [automatic reboot configuration](reboots.md). The separate NixOS channel updater remains disabled; its `allowReboot` option does not control this mechanism.

@@ -19,6 +19,7 @@ One nixfleet checkout manages exactly one site. The flake imports `site-defaults
 | `services/openssh.nix` | SSH service activation, access policy and contribution to `rules.ssh` |
 | `services/resolved.nix` | Resolver activation and DNSSEC policy for the supported NixOS releases |
 | `services/locate.nix` | Locate service activation |
+| `services/logind.nix` | Keep user managers for 60 seconds after the last logout to reduce deployment activation races |
 | `services/secrets.nix` | Secret updater activation and OpenBao address |
 | `roles/opensearch.nix` | Logging endpoint, cluster name, Dashboards session TTL, OIDC provider, scopes and group mappings |
 
