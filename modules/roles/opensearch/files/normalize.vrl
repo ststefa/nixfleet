@@ -45,6 +45,10 @@ if address_error == null && protocol_error == null {
   .event.dataset = "firewall"
   .event.category = ["network"]
   .firewall = {"proto": downcase(string!(protocol.protocol))}
+  input_interface, input_error = parse_regex(firewall_message, r'(?:^|\s)IN=(?P<interface>\S*)')
+  if input_error == null { .firewall.in = input_interface.interface }
+  output_interface, output_error = parse_regex(firewall_message, r'(?:^|\s)OUT=(?P<interface>\S*)')
+  if output_error == null { .firewall.out = output_interface.interface }
   src = string!(addresses.src)
   dst = string!(addresses.dst)
   if (is_ipv4(src) || is_ipv6(src)) && (is_ipv4(dst) || is_ipv6(dst)) {

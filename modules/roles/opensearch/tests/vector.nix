@@ -38,6 +38,8 @@
         assert_eq!(.firewall.src, "2001:db8::1")
         assert_eq!(.firewall.dport, 443)
         assert_eq!(.firewall.proto, "tcp")
+        assert_eq!(.firewall.in, "eth0")
+        assert_eq!(.firewall.out, "eth1")
         assert_eq!(.host.name, "router")
       ''; }];
     }];
@@ -60,6 +62,8 @@
         assert_eq!(.firewall.action, "deny")
         assert_eq!(.firewall.src, "192.0.2.10")
         assert_eq!(.firewall.dport, 65123)
+        assert_eq!(.firewall.in, "enp1s0")
+        assert_eq!(.firewall.out, "")
         assert_eq!(.host.name, "nixos-host")
       ''; }];
     }];
@@ -99,7 +103,7 @@
     inputs = [{
       insert_at = "normalize";
       type = "log";
-      log_fields.message = "CHAIN=O ACTION=allow RULE=drop_exception SRC=2001:db8::10 DST=2001:db8::20 PROTO=TCP SPT=59869 DPT=2222";
+      log_fields.message = "CHAIN=O ACTION=allow RULE=drop_exception IN= OUT=eth0.42 SRC=2001:db8::10 DST=2001:db8::20 PROTO=TCP SPT=59869 DPT=2222";
     }];
     outputs = [{
       extract_from = "normalize";
@@ -107,6 +111,8 @@
         assert_eq!(.firewall.action, "allow")
         assert_eq!(.firewall.rule, "drop_exception")
         assert_eq!(.firewall.chain, "O")
+        assert_eq!(.firewall.in, "")
+        assert_eq!(.firewall.out, "eth0.42")
         assert_eq!(.firewall.src, "2001:db8::10")
         assert_eq!(.firewall.dport, 2222)
       ''; }];
@@ -134,6 +140,8 @@
         assert_eq!(.firewall.dst, "192.0.2.20")
         assert_eq!(.firewall.dport, 22)
         assert_eq!(.firewall.proto, "tcp")
+        assert!(!exists(.firewall.in))
+        assert!(!exists(.firewall.out))
         assert_eq!(.message, .event.original)
       ''; }];
     }];

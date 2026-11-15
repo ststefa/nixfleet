@@ -156,13 +156,14 @@ Firewall properties share the `firewall.*` namespace. Common log metadata uses `
 | --- | --- |
 | `firewall.src`, `firewall.dst` | Source and destination IP addresses |
 | `firewall.sport`, `firewall.dport` | Source and destination ports |
+| `firewall.in`, `firewall.out` | Incoming and outgoing interfaces from `IN` and `OUT`; empty tokens stay empty, absent tokens omit the field |
 | `firewall.proto` | Protocol in lowercase, such as `tcp`, `udp` or `icmp` |
 | `firewall.action` | Logged decision or state, such as `allow`, `deny`, `drop` or `established` |
 | `firewall.rule` | Named rule from the `RULE` token |
 | `firewall.chain` | Chain label from the `CHAIN` token |
 | `firewall.error` | Firewall parsing error, when present |
 
-The initial firewall parser recognizes Linux `SRC`, `DST`, `PROTO`, `SPT` and `DPT` tokens and common DROP/REJECT/ACCEPT prefixes. It supports IPv4 and IPv6 and leaves invalid IPs out of typed fields. Native NixOS `refused connection:` and `refused packet:` prefixes map to `firewall.action = "deny"`, because the prefix is shared by drop and reject policies. Site firewall policy enables refused TCP connection logging and reverse-path-drop logging. The `rpfilter drop:` prefix maps to `firewall.action = "drop"`. Check `journalctl -k` for source events when `logs-firewall-*` is empty. Real firewall samples should be compared before rollout; arbitrary custom prefixes do not imply an action automatically.
+The initial firewall parser recognizes Linux `IN`, `OUT`, `SRC`, `DST`, `PROTO`, `SPT` and `DPT` tokens and common DROP/REJECT/ACCEPT prefixes. It supports IPv4 and IPv6 and leaves invalid IPs out of typed fields. Native NixOS `refused connection:` and `refused packet:` prefixes map to `firewall.action = "deny"`, because the prefix is shared by drop and reject policies. Site firewall policy enables refused TCP connection logging and reverse-path-drop logging. The `rpfilter drop:` prefix maps to `firewall.action = "drop"`. Check `journalctl -k` for source events when `logs-firewall-*` is empty. Real firewall samples should be compared before rollout; arbitrary custom prefixes do not imply an action automatically.
 
 SSH firewall decisions are emitted by the [SSH accept rule](network.md#native-service-integration) with `CHAIN=I ACTION=allow RULE=ssh`. Vector stores the metadata in `firewall.chain`, `firewall.action` and `firewall.rule`. Search `logs-firewall-*` for `firewall.rule: ssh AND firewall.action: allow`. The event describes the firewall's decision on incoming SSH traffic reaching this rule. SSH authentication results are emitted by sshd. The parser also accepts the same `CHAIN`, `ACTION` and `RULE` prefix format from other firewall sources.
 

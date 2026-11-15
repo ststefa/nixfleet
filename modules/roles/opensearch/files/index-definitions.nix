@@ -15,6 +15,8 @@ let
         category.type = "keyword";
       };
       firewall.properties = {
+        "in".type = "keyword";
+        out.type = "keyword";
         src.type = "ip";
         dst.type = "ip";
         sport.type = "integer";
