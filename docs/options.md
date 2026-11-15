@@ -49,8 +49,20 @@ Every host created by `mkHost` receives these modules. Put host overrides in its
 | `nixfleet.common.network.dhcpcd.enable` | Boolean | `false` | Alias of `networking.dhcpcd.enable`. |
 | `nixfleet.common.firewall.enable` | Boolean | `true` | Alias of `networking.firewall.enable`. |
 | `nixfleet.common.firewall.nftables.enable` | Boolean | `true` | Alias of `networking.nftables.enable`; shared backend default for all hosts. |
-| `nixfleet.common.firewall.allowedTCPPorts` | List of port numbers | `[ 22 80 443 ]` | Common TCP set, merged into native ports alongside service and host contributions. |
-| `nixfleet.common.firewall.allowedUDPPorts` | List of port numbers | `[ ]` | Common UDP set, merged into native ports alongside service and host contributions. |
+| `nixfleet.common.firewall.allowedTCPPorts` | List of port numbers | `[ ]` | TCP ports opened by `rules.common_tcp`. |
+| `nixfleet.common.firewall.allowedUDPPorts` | List of port numbers | `[ ]` | UDP ports opened by `rules.common_udp`. |
+
+The site defines TCP 80 and 443 under `nixfleet.common.firewall.rules.http`. The rule generator is implemented in `modules/common/firewall-rules.nix` and imported by the common firewall module and participating services/roles.
+
+| Rule field under `nixfleet.common.firewall.rules.<name>` | Default | Meaning |
+| --- | --- | --- |
+| `enable` | `true` | Generate this allowance. |
+| `log` | `true` | Log the matched rule and action alongside the accept verdict. |
+| `interfaces` | `[ ]` | Exact incoming interface names. An empty list applies to all interfaces. |
+| `allowedTCPPorts`, `allowedUDPPorts` | `[ ]` | Allowed ports, using native NixOS list types. |
+| `allowedTCPPortRanges`, `allowedUDPPortRanges` | `[ ]` | Inclusive `{ from; to; }` ranges, using native NixOS types. |
+
+Contributions at equal priority merge under the same name. Ports are deduplicated and intervals merged before rendering. Native or differently named overlapping allowances on intersecting interfaces cause an assertion failure. See [named firewall rules](network.md#firewall-ownership) for ownership, merge priorities, service integration and event semantics.
 
 Examples:
 
@@ -97,6 +109,7 @@ Hosts and service modules contribute to the same settings. Common and collectd a
 | --- | --- | --- | --- |
 | `nixfleet.services.openssh.enable` | Boolean | `true` | Enable the SSH server. Alias of `services.openssh.enable`. |
 | `nixfleet.services.openssh.settings` | Native OpenSSH settings submodule | `X11Forwarding = true`, `PermitRootLogin = "prohibit-password"`, plus upstream defaults | Configure sshd using native field names and types. Individual fleet fields are overridable defaults. |
+| `nixfleet.services.openssh.logFirewallConnections` | Boolean | `true` from site policy, `false` standalone | Contribute `rules.ssh` using `services.openssh.ports` and disable the native automatic SSH opening. The common generator owns the rule and logging. |
 | `nixfleet.services.locate.enable` | Boolean | `true` | Enable the locate database update service. Alias of `services.locate.enable`. |
 | `nixfleet.services.resolved.enable` | Boolean | `true` | Enable systemd-resolved. Alias of `services.resolved.enable`. |
 | `nixfleet.services.resolved.settings` | Native resolved settings subtree, NixOS 26.05 onward | `Resolve.DNSSEC = "allow-downgrade"`, plus upstream defaults | Alias of `services.resolved.settings`; use the native section and field names. |
@@ -150,7 +163,7 @@ Shared settings include the synchronization endpoint configured in `modules/serv
 | `nixfleet.services.collectd.extraConfig` | Lines of text | Additive `Interval 30` and the host's FQDN, ordered with `lib.mkAfter` | Add collectd configuration to the native generated content. |
 | `nixfleet.services.collectd.plugins` | Attribute set of text fragments | Existing ten-plugin monitoring set | Add or override plugin configurations; each shared plugin fragment is a default. |
 
-These four fields alias `services.collectd` options. The effective `extraConfig` includes the native generated configuration, not just our appended fragment. The plugin map is open-ended; plugin names and contents are interpreted by collectd. Removing a shared plugin requires replacing the plugin map using native NixOS override rules, rather than assigning an empty additive map. The Prometheus plugin's default port is 9103; if changing it through its plugin text, adjust the firewall configuration as well. See [collectd configuration and systemd ordering](collectd.md).
+These four fields alias `services.collectd` options. The effective `extraConfig` includes the native generated configuration, not just our appended fragment. The plugin map is open-ended; plugin names and contents are interpreted by collectd. Removing a shared plugin requires replacing the plugin map using native NixOS override rules, rather than assigning an empty additive map. The Prometheus plugin's default port is 9103; if changing it through its plugin text, adjust `nixfleet.common.firewall.rules.collectd.allowedTCPPorts` as well. See [collectd configuration and systemd ordering](collectd.md).
 
 ## OpenSearch roles
 
@@ -177,7 +190,7 @@ The two roles configure native NixOS services and default to disabled. Assign th
 | `nixfleet.roles.opensearch.server.oidc.clientIdFile` | `/var/lib/opensearch-dashboards/oidc/client-id` | Runtime file containing the generated OIDC client ID. |
 | `nixfleet.roles.opensearch.server.oidc.clientSecretFile` | `/var/lib/opensearch-dashboards/oidc/client-secret` | Runtime file containing its secret. |
 | `nixfleet.roles.opensearch.client.enable` | `false` | Forward the local journal through Vector. |
-| `nixfleet.roles.opensearch.client.endpoint` | `obs.heldenzeit.net:6000` | Aggregator host:port; the role explicitly selects plaintext HTTP for the Vector protocol. |
+| `nixfleet.roles.opensearch.client.endpoint` | `osd.heldenzeit.net:6000` | Aggregator host:port; the role explicitly selects plaintext HTTP for the Vector protocol. |
 | `nixfleet.roles.opensearch.client.bufferBytes` | `1073741824` | Local persistent outbound buffer capacity. |
 
 Site-dependent values are centralized in [`site/roles/opensearch.nix`](../site/roles/opensearch.nix) as overridable option assignments. The standalone implementation requires an endpoint for an enabled client and provider/group parameters for enabled OIDC. Host assignments override site defaults normally.

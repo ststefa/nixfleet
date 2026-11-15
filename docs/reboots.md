@@ -63,7 +63,7 @@ The first activation of this module can immediately reboot a host with a success
 just test
 ```
 
-The `comin-reboot` flake check runs ShellCheck and the Python tests with dependencies from the pinned stable Nixpkgs input. It is available for `aarch64-linux`, `x86_64-linux`, `aarch64-darwin` and `x86_64-darwin`. `just test` reruns this check for the local platform using `--rebuild` and prints the test log; `just check` runs it through `nix flake check` and also evaluates the host configurations. `just eval` evaluates all platforms without running tests. `just check` can reuse a successful cached check when its inputs have not changed; `just test` always executes it again.
+The `comin-reboot` flake check is defined in `tests/comin-reboot.nix` and registered in `flake.nix`. It runs ShellCheck and the Python tests with dependencies from the pinned stable Nixpkgs input. It is available for `aarch64-linux`, `x86_64-linux`, `aarch64-darwin` and `x86_64-darwin`. `just test` reruns this check for the local platform using `--rebuild` and prints the test log; `just check` runs it through `nix flake check` and also evaluates the host configurations. `just eval` evaluates all platforms without running tests. `just check` can reuse a successful cached check when its inputs have not changed; `just test` always executes it again.
 
 The tests use one shared replacement program for comin, symlink lookups, sleep and systemctl. Four test groups cover 21 scenarios, including failed, paused, pending and test deployments, kernel and boot-profile differences, and agent restarts. Each scenario gets its own temporary directory and state. The tests do not connect to hosts or reboot the machine running them.
 

@@ -2,7 +2,7 @@
 
 {
   # Option aliases: ../../docs/module-options.md#native-options-and-aliases
-  imports = map (name:
+  imports = [ ../common/firewall-rules.nix ] ++ map (name:
     lib.mkAliasOptionModule
       [ "nixfleet" "services" "collectd" name ]
       [ "services" "collectd" name ]
@@ -22,5 +22,5 @@
     after = [ "network-online.target" ];
   };
 
-  networking.firewall.allowedTCPPorts = lib.mkIf config.services.collectd.enable [ 9103 ];
+  nixfleet.common.firewall.rules.collectd.allowedTCPPorts = lib.mkIf config.services.collectd.enable [ 9103 ];
 }

@@ -18,7 +18,8 @@ Each host explicitly imports its own `network.nix`, which selects a native NixOS
 modules/network/common.nix        # Network aliases, networkd and dhcpcd defaults
 site/common/network.nix           # Host domain and DNSSEC exceptions
 site/common/wireless.nix          # Site WLAN and its secret declaration
-modules/common/firewall.nix       # Firewall policy and common ports
+modules/common/firewall.nix       # Firewall aliases and backend defaults
+modules/common/firewall-rules.nix # Named incoming port allowances
 modules/network/standard.nix      # Wyse Ethernet profile
 modules/network/raspberry.nix     # Pi Ethernet and wireless profile
 modules/services/resolved.nix     # Resolver service and DNSSEC validation mode
@@ -118,18 +119,77 @@ Use the host's actual DNS interface. The runtime command is a bootstrap aid; the
 
 ## Firewall ownership
 
-The firewall and nftables backend are enabled by default for every host. `nixfleet.common.firewall.nftables.enable` defaults to `true`, independently of the network profile. A host can explicitly override this default; see the Example Host. Service-managed openings and the common port policy still use native `networking.firewall` options.
+The shared firewall module enables the native NixOS firewall and nftables backend. `modules/common/firewall-rules.nix` implements the named incoming port allowances under `nixfleet.common.firewall.rules`. Each rule produces its own accept verdict and optional log entry through `networking.firewall.extraInputRules`.
 
-`site/common/firewall.nix` supplies the fleet TCP set `[ 22 80 443 ]`. The standalone module defaults both port sets to `[ ]`. These two fleet lists are real options rather than aliases, so a host can replace the common set without suppressing additive native service contributions:
+Declare a rule where its policy belongs. Shared allowances live in `site/`, service and role modules contribute their own allowances, and host firewall files supply machine-specific rules.
 
 ```nix
-nixfleet.common.firewall.allowedTCPPorts = [ 22 443 ];
-networking.firewall.allowedTCPPorts = [ 8080 ];
+nixfleet.common.firewall.rules = {
+  my_application = {
+    allowedTCPPorts = [ 12345 ];
+    allowedUDPPorts = [ 12345 ];
+    log = true;
+  };
+  private_application = {
+    interfaces = [ "enp1s0" ];
+    allowedTCPPortRanges = [{ from = 12000; to = 12010; }];
+  };
+};
 ```
 
-The example removes port 80 from the common set and adds port 8080. Service-managed openings, including SSH, collectd's 9103 and comin's 4243, still merge normally. An empty fleet list does not close ports opened by other modules. Use the owning service's settings when changing its port exposure.
+Rules default to `enable = true` and `log = true`. Setting `enable = false` removes that allowance. Setting `log = false` generates a counter and accept verdict. Interfaces are exact incoming interface names. An empty interface list applies to all interfaces. TCP and UDP port lists and inclusive ranges use native NixOS types. The generator deduplicates ports and merges overlapping or adjacent intervals within one rule.
 
-Both Pi `firewall.nix` files retain TCP 6443 and UDP 8472 for the existing k3s/flannel policy. These rules are separate from the network profiles; importing a Raspberry network profile does not itself open k3s ports. A host without additional firewall policy can omit its firewall file or leave an empty module.
+Rule names contain 1-64 letters, digits, underscores, dots, colons or hyphens, beginning with a letter, digit or underscore. The name becomes the `RULE` field. Rules are emitted in name order. Overlapping allowances with different names on intersecting interfaces are rejected, giving each managed allowance an unambiguous rule name. Disjoint interfaces or protocols can use the same port under different rule names.
+
+### Shared and service rules
+
+`site/common/firewall.nix` defines `http` for TCP 80 and 443. Other contributions to the same rule name follow normal NixOS merge priorities. Equal-priority lists merge, and a normal-priority definition replaces a `lib.mkDefault` list. The OpenSearch Dashboards contribution uses the same default priority as the site HTTP ports, preserving both ports while deduplicating 443. Hosts can override defaults normally or use `lib.mkForce` when replacing ordinary additive module contributions.
+
+| Rule | Declared by | Ports |
+| --- | --- | --- |
+| `http` | Site policy and the OpenSearch server role | TCP 80 and 443 in this site |
+| `ssh` | OpenSSH integration | `services.openssh.ports` |
+| `collectd` | Collectd module | TCP 9103 |
+| `comin` | Site Comin policy | `services.comin.exporter.port`, normally TCP 4243 |
+| `opensearch_ingest` | OpenSearch server role | Vector TCP port and Syslog TCP/UDP port |
+| `kubernetes_api` | Each Pi's `firewall.nix` | TCP 6443 |
+| `flannel` | Each Pi's `firewall.nix` | UDP 8472 |
+
+`nixfleet.common.firewall.allowedTCPPorts` and `.allowedUDPPorts` continue to work. They add their ports to the named `common_tcp` and `common_udp` rules. Their standalone defaults are empty. A descriptive rule name gives more specific event attribution.
+
+### Native service integration
+
+The native NixOS firewall emits automatic port accepts before `extraInputRules`. Named rules therefore reject overlapping native `networking.firewall.allowedTCPPorts`, `.allowedUDPPorts` and corresponding ranges, including per-interface allowances. Native interface wildcard patterns are included in overlap detection. Independent native allowances can still coexist with named rules.
+
+`site/services/openssh.nix` enables `nixfleet.services.openssh.logFirewallConnections`. The OpenSSH module sets `services.openssh.openFirewall = lib.mkDefault false` and contributes its ports under `rules.ssh`. The shared generator creates its logged accept rule. Setting the OpenSSH integration option to `false` restores the native automatic port opening. To keep the named SSH rule with logging disabled, set `nixfleet.common.firewall.rules.ssh.log = false`.
+
+The site Comin policy similarly disables the exporter's automatic port opening and contributes `rules.comin`. Use `rules.comin.enable = false` to disable that named allowance. Collectd and OpenSearch contribute named rules directly. The reusable OpenSearch role imports the rule generator explicitly, independently of the site's defaults.
+
+### Firewall events
+
+A named allowance produces a kernel log prefix such as `CHAIN=I ACTION=allow RULE=http`. Vector stores the metadata in `firewall.chain`, `firewall.action` and `firewall.rule`, alongside `host.name`, source and destination IPs and ports. IPv4 and IPv6 use the same inet-family rule. Existing buffered Conntrack events remain parseable during migration.
+
+The rules apply to incoming packets reaching the native `input-allow` chain. Earlier loopback, trusted-interface, temporary-port and established/related rules follow their own logging behavior. The events describe the actual firewall decision. TCP SYN retransmissions and unidirectional UDP traffic can produce repeated log entries. SSH authentication results come from the sshd journal.
+
+`site/common/firewall.nix` also enables native `logRefusedConnections` and `logReversePathDrops`. These retain their native `refused connection:` and `rpfilter drop:` prefixes. The Vector parser recognizes them as firewall events. Per-packet logging through native `logRefusedPackets` is disabled.
+
+Inspect the actual rules and journal, then search Discover.
+
+```sh
+sudo nft list chain inet nixos-fw input-allow
+sudo journalctl -k --since "5 minutes ago" --grep 'RULE=http|RULE=ssh'
+```
+
+```text
+firewall.rule: http AND firewall.action: allow
+```
+
+For a refused connection test, connect from another machine to a closed TCP port and inspect the target's kernel journal.
+
+```sh
+nc -vz -w 2 <target-address> 65123
+sudo journalctl -k --since "5 minutes ago" --grep 'refused connection:'
+```
 
 ## Validation
 

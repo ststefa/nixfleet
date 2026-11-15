@@ -1,5 +1,6 @@
 {
-  # Preserve existing k3s/flannel openings independently of network profiles.
-  networking.firewall.allowedTCPPorts = [ 6443 ];
-  networking.firewall.allowedUDPPorts = [ 8472 ];
+  nixfleet.common.firewall.rules = {
+    kubernetes_api.allowedTCPPorts = [ 6443 ];
+    flannel.allowedUDPPorts = [ 8472 ];
+  };
 }

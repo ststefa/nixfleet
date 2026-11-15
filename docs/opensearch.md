@@ -148,9 +148,21 @@ The welcome prompt mentioning `data_source.enabled`, `workspace.enabled` and `ex
 
 Normalization preserves the original journal event under `journal` and the original message in `event.original`. Journal fields are retained in `_source` without dynamic indexing. Application JSON lives under `application`, using `flat_object` to prevent arbitrary application fields from creating mappings or overwriting host metadata. Important host, service, event, IP and port fields have explicit mappings. Malformed JSON remains searchable as text with `error.message`.
 
-The initial firewall parser recognizes Linux `SRC`, `DST`, `PROTO`, `SPT` and `DPT` tokens and common DROP/REJECT/ACCEPT prefixes. It supports IPv4 and IPv6 and leaves invalid IPs out of typed fields. Native NixOS `refused connection:` and `refused packet:` prefixes map to `event.action = "deny"`, because the prefix is shared by drop and reject policies. Site firewall policy enables refused TCP connection logging and reverse-path-drop logging. The `rpfilter drop:` prefix maps to `event.action = "drop"`. Check `journalctl -k` for source events when `logs-firewall-*` is empty. Real firewall samples should be compared before rollout; arbitrary custom prefixes do not imply an action automatically.
+Firewall properties share the `firewall.*` namespace. Common log metadata uses `@timestamp`, `host.name`, `message`, `event.dataset` and the original journal event.
 
-SSH firewall decisions are emitted by the [SSH accept rule](network.md#ssh-rule-logging) with `CHAIN=I ACTION=allow RULE=ssh`. Vector stores the metadata in `firewall.chain`, `event.action` and `rule.name`. Search `logs-firewall-*` for `rule.name: ssh AND event.action: allow`. The event describes the firewall's decision on incoming SSH traffic reaching this rule. SSH authentication results are emitted by sshd. The parser also accepts the same `CHAIN`, `ACTION` and `RULE` prefix format from other firewall sources.
+| Field | Meaning |
+| --- | --- |
+| `firewall.src`, `firewall.dst` | Source and destination IP addresses |
+| `firewall.sport`, `firewall.dport` | Source and destination ports |
+| `firewall.proto` | Protocol in lowercase, such as `tcp`, `udp` or `icmp` |
+| `firewall.action` | Logged decision or state, such as `allow`, `deny`, `drop` or `established` |
+| `firewall.rule` | Named rule from the `RULE` token |
+| `firewall.chain` | Chain label from the `CHAIN` token |
+| `firewall.error` | Firewall parsing error, when present |
+
+The initial firewall parser recognizes Linux `SRC`, `DST`, `PROTO`, `SPT` and `DPT` tokens and common DROP/REJECT/ACCEPT prefixes. It supports IPv4 and IPv6 and leaves invalid IPs out of typed fields. Native NixOS `refused connection:` and `refused packet:` prefixes map to `firewall.action = "deny"`, because the prefix is shared by drop and reject policies. Site firewall policy enables refused TCP connection logging and reverse-path-drop logging. The `rpfilter drop:` prefix maps to `firewall.action = "drop"`. Check `journalctl -k` for source events when `logs-firewall-*` is empty. Real firewall samples should be compared before rollout; arbitrary custom prefixes do not imply an action automatically.
+
+SSH firewall decisions are emitted by the [SSH accept rule](network.md#native-service-integration) with `CHAIN=I ACTION=allow RULE=ssh`. Vector stores the metadata in `firewall.chain`, `firewall.action` and `firewall.rule`. Search `logs-firewall-*` for `firewall.rule: ssh AND firewall.action: allow`. The event describes the firewall's decision on incoming SSH traffic reaching this rule. SSH authentication results are emitted by sshd. The parser also accepts the same `CHAIN`, `ACTION` and `RULE` prefix format from other firewall sources.
 
 Vector writes through the aliases `logs-system` and `logs-firewall`. Each index has one primary shard and no replicas. ISM rolls over at seven days or 5 GB and deletes indices after the configured retention age measured from index creation; retention is therefore index-granular. Empty indices may wait for their first document before rollover. Configuration changes update the policy and templates and add compatible declared fields to existing log-index mappings. Existing field types remain fixed.
 
@@ -158,7 +170,7 @@ The role also sets the cluster's default replica count and ISM history replica c
 
 Managed security configuration, internal users, roles and role mappings are applied from the role at startup. Changes made to those objects through the Security UI are overwritten; keep them in Nix. Saved searches and dashboards remain normal application data. Bootstrap uses the packaged default built-in roles/action groups but replaces the demo users with generated service and recovery credentials.
 
-Remap failures go to dated JSONL files under `/data/vector/rejected`, retained for 14 days. Invalid JSON/IP input is handled without dropping the original event. Permanent OpenSearch bulk rejections, such as mapping errors, are logged by Vector and are not automatically written to that file output. Watch Vector errors and dropped-event metrics. Persistent buffers and acknowledgements improve delivery but do not provide exactly-once semantics or protect against deleted journals, full disks, UDP loss or permanently rejected events. Replays may create duplicates.
+Remap failures go to dated JSONL files under `/data/vector/rejected`, retained for 14 days. Invalid JSON/IP input retains the original event. Firewall address errors are recorded under `firewall.error`. Permanent OpenSearch bulk rejections, such as mapping errors, are logged by Vector and are not automatically written to that file output. Watch Vector errors and dropped-event metrics. Persistent buffers and acknowledgements improve delivery but do not provide exactly-once semantics or protect against deleted journals, full disks, UDP loss or permanently rejected events. Replays may create duplicates.
 
 ## Validation and operation
 

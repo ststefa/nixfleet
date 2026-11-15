@@ -21,11 +21,11 @@ Our public fleet options follow `nixfleet.<directory>.<module>.<setting>`. The p
 | `modules/common/regional.nix` | `nixfleet.common.timeZone`, `nixfleet.common.i18n.defaultLocale`, `nixfleet.common.console.font`, `.keyMap`, `.useXkbConfig` |
 | `modules/common/nix.nix` | `nixfleet.common.nix.gc.automatic`, `.dates`, `.persistent`, `.options` |
 | `modules/network/common.nix` | `nixfleet.common.network.domain`, `.search`, `.useDHCP`, `.useNetworkd`, `.dhcpcd.enable` |
-| `modules/common/firewall.nix` | `nixfleet.common.firewall.enable`, `.nftables.enable`, `.allowedTCPPorts`, `.allowedUDPPorts` |
+| `modules/common/firewall.nix` | `nixfleet.common.firewall.enable`, `.nftables.enable`, `.allowedTCPPorts`, `.allowedUDPPorts`, `.rules.*` |
 | `modules/services/atuin.nix` | `nixfleet.services.atuin.enable`, `.package`, `.enableBashIntegration`, `.flags`, `.settings` |
 | `modules/services/collectd.nix` | `nixfleet.services.collectd.enable`, `.buildMinimalPackage`, `.extraConfig`, `.plugins` |
 | `modules/services/secrets.nix` | `nixfleet.services.secrets.enable`, `.address`, `.roleIdFile`, `.secretIdFile`, `.interval`, `.secrets` |
-| `modules/services/openssh.nix` | `nixfleet.services.openssh.enable`, `.settings.*` |
+| `modules/services/openssh.nix` | `nixfleet.services.openssh.enable`, `.settings.*`, `.logFirewallConnections` |
 | `modules/services/locate.nix` | `nixfleet.services.locate.enable` |
 | `modules/services/resolved.nix` | `nixfleet.services.resolved.enable`, `.settings.*` on 26.05 or `.dnssec` and `.extraConfig` on 25.05 |
 | `modules/services/comin.nix` | `nixfleet.services.comin.deployConfirmer.*` |
@@ -100,7 +100,7 @@ Keep technical defaults, such as a standard port, runtime path or buffer size, w
 
 {
   nixfleet.roles.opensearch = {
-    client.endpoint = lib.mkDefault "obs.example.org:6000";
+    client.endpoint = lib.mkDefault "osd.example.org:6000";
     server.oidc.discoveryUrl = lib.mkDefault
       "https://bao.example.org/v1/identity/oidc/provider/opensearch/.well-known/openid-configuration";
   };
@@ -146,9 +146,9 @@ Override priorities are preserved through the alias. The site policy supplies `n
 
 Do not mirror the complete upstream option tree automatically. Add aliases only for upstream settings that are parts of our fleet interface. Fleet-specific features such as scheduled reboots remain real options with their own implementation.
 
-The OpenSSH module exposes the complete native `settings` subtree. `site/services/openssh.nix` supplies the access policy for `X11Forwarding` and `PermitRootLogin`. The resolved module exposes native `settings` on 26.05 and native `dnssec` and `extraConfig` on the pinned 25.05 hosts. `site/services/resolved.nix` assigns the corresponding DNSSEC policy. Both network profiles import `modules/network/common.nix` for aliases and technical defaults. `site/common/network.nix` supplies the native per-network submodule default for `networkConfig.DNSSECNegativeTrustAnchors` on both releases. Generated DHCP networks inherit the default as well. The existing `nixfleet.common.network.*` aliases keep their public names despite the implementation move. Service options outside these selected controls retain their original native paths. See the [service option reference](options.md#openssh-locate-and-resolved).
+The OpenSSH module exposes the complete native `settings` subtree. `site/services/openssh.nix` supplies the access policy for `X11Forwarding` and `PermitRootLogin` and enables SSH rule logging through `logFirewallConnections`. This fleet option contributes the `ssh` rule to the common generator in `modules/common/firewall-rules.nix`. Site, service, role and host modules contribute through the same named-rule interface. The resolved module exposes native `settings` on 26.05 and native `dnssec` and `extraConfig` on the pinned 25.05 hosts. `site/services/resolved.nix` assigns the corresponding DNSSEC policy. Both network profiles import `modules/network/common.nix` for aliases and technical defaults. `site/common/network.nix` supplies the native per-network submodule default for `networkConfig.DNSSECNegativeTrustAnchors` on both releases. Generated DHCP networks inherit the default as well. The existing `nixfleet.common.network.*` aliases keep their public names despite the implementation move. Service options outside these selected controls retain their original native paths. See the [service option reference](options.md#openssh-locate-and-resolved).
 
-Network profiles under `modules/network/` have no separate options or selection mechanism: each host imports `standard.nix` or `raspberry.nix` explicitly. Profile overrides use native interface options. Firewall fleet port lists are real options so replacing the fleet defaults does not discard service-managed openings at the native firewall path. See [network profiles and firewall policy](network.md).
+Network profiles under `modules/network/` have no separate options or selection mechanism: each host imports `standard.nix` or `raspberry.nix` explicitly. Profile overrides use native interface options. Common port lists are real options contributing to `rules.common_tcp` and `rules.common_udp`. Named port rules generate their accept and logging statements centrally through the native `extraInputRules` interface. See [network profiles and firewall policy](network.md).
 
 The shared Atuin interface is another exception: NixOS 25.05 has no native `programs.atuin` options to alias. `modules/services/atuin.nix` defines the same fleet fields for both releases and encapsulates the version-dependent implementation. It keeps upstream field names and forwards them to `programs.atuin` from Nixpkgs 26.05 onward. See [Atuin configuration](atuin.md).
 

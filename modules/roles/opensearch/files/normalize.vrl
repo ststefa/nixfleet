@@ -27,35 +27,53 @@ if starts_with(strip_whitespace(message), "{") {
   }
 }
 
+# Convert the original conntrack tuple to the common firewall token format.
+firewall_message = message
+established = false
+if identifier == "conntrack-established" {
+  connection, connection_error = parse_regex(message, r'^\s*\[UPDATE\]\s+tcp\s+\d+\s+\d+\s+ESTABLISHED\s+src=(?P<src>\S+)\s+dst=(?P<dst>\S+)\s+sport=(?P<sport>\d+)\s+dport=(?P<dport>\d+)\b')
+  if connection_error == null {
+    firewall_message = "SRC=" + string!(connection.src) + " DST=" + string!(connection.dst) + " PROTO=TCP SPT=" + string!(connection.sport) + " DPT=" + string!(connection.dport)
+    established = true
+  }
+}
+
 # Linux iptables/nftables log tokens; retain the original line in every case.
-addresses, address_error = parse_regex(message, r'\bSRC=(?P<src>\S+)\s+DST=(?P<dst>\S+)')
-protocol, protocol_error = parse_regex(message, r'\bPROTO=(?P<protocol>\S+)')
+addresses, address_error = parse_regex(firewall_message, r'\bSRC=(?P<src>\S+)\s+DST=(?P<dst>\S+)')
+protocol, protocol_error = parse_regex(firewall_message, r'\bPROTO=(?P<protocol>\S+)')
 if address_error == null && protocol_error == null {
   .event.dataset = "firewall"
   .event.category = ["network"]
-  .observer = {"hostname": hostname}
-  .network = {"transport": downcase(string!(protocol.protocol))}
-  .source = {}
-  .destination = {}
+  .firewall = {"proto": downcase(string!(protocol.protocol))}
   src = string!(addresses.src)
   dst = string!(addresses.dst)
   if (is_ipv4(src) || is_ipv6(src)) && (is_ipv4(dst) || is_ipv6(dst)) {
-    .source.ip = src
-    .destination.ip = dst
+    .firewall.src = src
+    .firewall.dst = dst
   } else {
-    .error = {"message": "Invalid firewall source or destination IP"}
+    .firewall.error = "Invalid firewall source or destination IP"
   }
-  ports, port_error = parse_regex(message, r'\bSPT=(?P<src>\d+)\s+DPT=(?P<dst>\d+)')
+  ports, port_error = parse_regex(firewall_message, r'\bSPT=(?P<src>\d+)\s+DPT=(?P<dst>\d+)')
   if port_error == null {
-    .source.port = to_int!(ports.src)
-    .destination.port = to_int!(ports.dst)
+    .firewall.sport = to_int!(ports.src)
+    .firewall.dport = to_int!(ports.dst)
   }
   upper = upcase(message)
-  if contains(upper, "DROP") {
-    .event.action = "drop"
+  rule_metadata, rule_error = parse_regex(message, r'\bCHAIN=(?P<chain>[A-Za-z0-9_-]+)\s+ACTION=(?P<action>[A-Za-z0-9_-]+)\s+RULE=(?P<rule>[A-Za-z0-9_.:-]+)(?:\s|$)')
+  if rule_error == null {
+    .firewall.rule = rule_metadata.rule
+    .firewall.chain = rule_metadata.chain
+    .firewall.action = rule_metadata.action
+  } else if established {
+    .firewall.action = "established"
+  } else if contains(upper, "DROP") {
+    .firewall.action = "drop"
   } else if contains(upper, "REJECT") {
-    .event.action = "reject"
+    .firewall.action = "reject"
   } else if contains(upper, "ACCEPT") {
-    .event.action = "accept"
+    .firewall.action = "accept"
+  } else if match(message, r'^refused (connection|packet|broadcast|multicast):') {
+    # NixOS uses the same prefix for both drop and reject policies.
+    .firewall.action = "deny"
   }
 }

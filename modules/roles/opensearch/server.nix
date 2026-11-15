@@ -8,6 +8,7 @@ let
 in
 {
   imports = [
+    ../../common/firewall-rules.nix
     ./backend.nix
     ./dashboards.nix
     ./security.nix
@@ -101,8 +102,13 @@ in
         "e ${cfg.vectorDataDir}/rejected - - - 14d"
       ];
 
-      networking.firewall.allowedTCPPorts = [ cfg.vectorPort cfg.syslogPort ] ++ lib.optional tls 443;
-      networking.firewall.allowedUDPPorts = [ cfg.syslogPort ];
+      nixfleet.common.firewall.rules = {
+        opensearch_ingest = {
+          allowedTCPPorts = [ cfg.vectorPort cfg.syslogPort ];
+          allowedUDPPorts = [ cfg.syslogPort ];
+        };
+        http.allowedTCPPorts = lib.mkDefault (lib.optional tls 443);
+      };
     }))
   ];
 }

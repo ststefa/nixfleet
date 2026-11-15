@@ -1,5 +1,13 @@
 { lib, ... }:
 
 {
-  nixfleet.common.firewall.allowedTCPPorts = lib.mkDefault [ 22 80 443 ];
+  nixfleet.common.firewall.rules.http = {
+    allowedTCPPorts = lib.mkDefault [ 80 443 ];
+    log = lib.mkDefault true;
+  };
+
+  networking.firewall = {
+    logRefusedConnections = lib.mkDefault true;
+    logReversePathDrops = lib.mkDefault true;
+  };
 }

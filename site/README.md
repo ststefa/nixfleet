@@ -12,11 +12,11 @@ One nixfleet checkout manages exactly one site. The flake imports `site-defaults
 | `common/nix.nix` | Garbage-collection schedule and retention |
 | `common/packages.nix` | Shared system package selection |
 | `common/shell.nix` | Shell aliases and Bash history preferences |
-| `common/firewall.nix` | Shared firewall port allowances |
+| `common/firewall.nix` | Named `http` allowance for TCP 80/443 and native refused/reverse-path logging policy |
 | `services/atuin.nix` | Atuin activation, sync endpoint and user preferences |
 | `services/collectd.nix` | Monitoring activation and plugin selection |
 | `services/comin.nix` | Deployment activation, Git remote, SSH server trust, confirmation, reboot and retention policy |
-| `services/openssh.nix` | SSH service activation and access policy |
+| `services/openssh.nix` | SSH service activation, access policy and contribution to `rules.ssh` |
 | `services/resolved.nix` | Resolver activation and DNSSEC policy for the supported NixOS releases |
 | `services/locate.nix` | Locate service activation |
 | `services/secrets.nix` | Secret updater activation and OpenBao address |

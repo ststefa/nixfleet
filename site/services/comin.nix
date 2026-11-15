@@ -46,7 +46,11 @@
 
     exporter = {
       listen_address = lib.mkDefault "0.0.0.0";
-      openFirewall = lib.mkDefault true;
+      openFirewall = lib.mkDefault false;
     };
+  };
+
+  nixfleet.common.firewall.rules.comin = lib.mkIf config.services.comin.enable {
+    allowedTCPPorts = [ config.services.comin.exporter.port ];
   };
 }

@@ -34,11 +34,145 @@
       extract_from = "normalize";
       conditions = [{ type = "vrl"; source = ''
         assert_eq!(.event.dataset, "firewall")
-        assert_eq!(.event.action, "drop")
-        assert_eq!(.source.ip, "2001:db8::1")
-        assert_eq!(.destination.port, 443)
-        assert_eq!(.network.transport, "tcp")
-        assert_eq!(.observer.hostname, "router")
+        assert_eq!(.firewall.action, "drop")
+        assert_eq!(.firewall.src, "2001:db8::1")
+        assert_eq!(.firewall.dport, 443)
+        assert_eq!(.firewall.proto, "tcp")
+        assert_eq!(.host.name, "router")
+      ''; }];
+    }];
+  }
+  {
+    name = "Native NixOS refused connection logs are classified as denied firewall events";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _HOSTNAME = "nixos-host";
+        SYSLOG_IDENTIFIER = "kernel";
+        message = "refused connection: IN=enp1s0 OUT= MAC=00:11:22:33:44:55 SRC=192.0.2.10 DST=192.0.2.20 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=42 DF PROTO=TCP SPT=52123 DPT=65123 WINDOW=65535 RES=0x00 SYN URGP=0";
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.event.dataset, "firewall")
+        assert_eq!(.firewall.action, "deny")
+        assert_eq!(.firewall.src, "192.0.2.10")
+        assert_eq!(.firewall.dport, 65123)
+        assert_eq!(.host.name, "nixos-host")
+      ''; }];
+    }];
+  }
+  {
+    name = "SSH accept events carry their firewall rule and chain";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _HOSTNAME = "ssh-server";
+        SYSLOG_IDENTIFIER = "kernel";
+        message = "CHAIN=I ACTION=allow RULE=ssh IN=enp1s0 OUT= MAC=00:11:22:33:44:55 SRC=192.0.2.10 DST=192.0.2.20 LEN=60 PROTO=TCP SPT=59869 DPT=22 SYN";
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.event.dataset, "firewall")
+        assert_eq!(.firewall.action, "allow")
+        assert_eq!(.firewall.rule, "ssh")
+        assert_eq!(.firewall.chain, "I")
+        assert_eq!(.host.name, "ssh-server")
+        assert_eq!(.firewall.src, "192.0.2.10")
+        assert_eq!(.firewall.dport, 22)
+        assert!(!exists(.source))
+        assert!(!exists(.destination))
+        assert!(!exists(.rule))
+        assert!(!exists(.network))
+        assert!(!exists(.observer))
+        assert!(!exists(.event.action))
+      ''; }];
+    }];
+  }
+  {
+    name = "Explicit action metadata takes precedence over words in a rule name";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields.message = "CHAIN=O ACTION=allow RULE=drop_exception SRC=2001:db8::10 DST=2001:db8::20 PROTO=TCP SPT=59869 DPT=2222";
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.firewall.action, "allow")
+        assert_eq!(.firewall.rule, "drop_exception")
+        assert_eq!(.firewall.chain, "O")
+        assert_eq!(.firewall.src, "2001:db8::10")
+        assert_eq!(.firewall.dport, 2222)
+      ''; }];
+    }];
+  }
+  {
+    name = "Established SSH connections preserve the original IPv4 tuple";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _HOSTNAME = "ssh-server";
+        SYSLOG_IDENTIFIER = "conntrack-established";
+        message = " [UPDATE] tcp 6 300 ESTABLISHED src=192.0.2.10 dst=192.0.2.20 sport=59869 dport=22 src=192.0.2.20 dst=192.0.2.10 sport=22 dport=59869 [ASSURED]";
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.event.dataset, "firewall")
+        assert_eq!(.firewall.action, "established")
+        assert_eq!(.host.name, "ssh-server")
+        assert_eq!(.firewall.src, "192.0.2.10")
+        assert_eq!(.firewall.sport, 59869)
+        assert_eq!(.firewall.dst, "192.0.2.20")
+        assert_eq!(.firewall.dport, 22)
+        assert_eq!(.firewall.proto, "tcp")
+        assert_eq!(.message, .event.original)
+      ''; }];
+    }];
+  }
+  {
+    name = "Established SSH connections support IPv6";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        SYSLOG_IDENTIFIER = "conntrack-established";
+        message = " [UPDATE] tcp 6 432000 ESTABLISHED src=2001:db8::10 dst=2001:db8::20 sport=59869 dport=2222 src=2001:db8::20 dst=2001:db8::10 sport=2222 dport=59869 [ASSURED]";
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.firewall.action, "established")
+        assert_eq!(.firewall.src, "2001:db8::10")
+        assert_eq!(.firewall.dst, "2001:db8::20")
+        assert_eq!(.firewall.dport, 2222)
+      ''; }];
+    }];
+  }
+  {
+    name = "Incomplete SSH handshakes are not established connections";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        SYSLOG_IDENTIFIER = "conntrack-established";
+        message = " [UPDATE] tcp 6 60 SYN_RECV src=192.0.2.10 dst=192.0.2.20 sport=59869 dport=22";
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.event.dataset, "system")
+        assert!(!exists(.firewall.action))
       ''; }];
     }];
   }
@@ -60,8 +194,8 @@
     outputs = [{
       extract_from = "normalize";
       conditions = [{ type = "vrl"; source = ''
-        assert!(!exists(.source.ip))
-        assert!(exists(.error.message))
+        assert!(!exists(.firewall.src))
+        assert!(exists(.firewall.error))
         assert_eq!(.event.dataset, "firewall")
       ''; }];
     }];

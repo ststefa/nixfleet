@@ -13,12 +13,18 @@ let
         original = { type = "keyword"; index = false; doc_values = false; };
         dataset.type = "keyword";
         category.type = "keyword";
-        action.type = "keyword";
       };
-      observer.properties.hostname.type = "keyword";
-      network.properties.transport.type = "keyword";
-      source.properties = { ip.type = "ip"; port.type = "integer"; };
-      destination.properties = { ip.type = "ip"; port.type = "integer"; };
+      firewall.properties = {
+        src.type = "ip";
+        dst.type = "ip";
+        sport.type = "integer";
+        dport.type = "integer";
+        proto.type = "keyword";
+        action.type = "keyword";
+        rule.type = "keyword";
+        chain.type = "keyword";
+        error.type = "text";
+      };
       application.type = "flat_object";
       journal = { type = "object"; enabled = false; };
       error.properties.message.type = "text";

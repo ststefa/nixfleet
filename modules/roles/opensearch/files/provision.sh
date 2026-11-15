@@ -70,5 +70,8 @@ for category in system firewall; do
             ;;
         *) echo "Unexpected alias lookup status: $status" >&2; exit 1 ;;
     esac
+    # Add declared fields to existing log indices as well as future rollovers.
+    jq '.template.mappings' "$INDEX_TEMPLATES/$category.json" > "$work/mappings.json"
+    request -X PUT "$base/logs-$category-*/_mapping" --data-binary "@$work/mappings.json"
 done
 request -X PUT "$base/_all/_settings?expand_wildcards=all" --data-binary '{"index":{"number_of_replicas":0}}'
