@@ -13,11 +13,11 @@ nixfleet.roles.opensearch.server.enable = true;
 # Add to another fleet host to forward its journal.
 nixfleet.roles.opensearch.client = {
   enable = true;
-  endpoint = "obs.heldenzeit.net:6000";
+  endpoint = "osd.heldenzeit.net:6000";
 };
 ```
 
-The server collects its own journal directly; do not enable both roles on one host. The client defaults to `obs.heldenzeit.net:6000` and a 1 GiB persistent buffer under `/var/lib/vector`. Elo2 enables the client role; Q1RS enables the server role. These assignments live in host files, while the generic role checks in `modules/roles/opensearch/tests/default.nix` use independent test configurations. The roles use the stable input's Vector version, also on the older Pi hosts, so the native Vector protocol stays aligned. A matching journalctl reads across boots and resumes from the persistent cursor. Journal storage is persistent; retention and rate limits still determine which unread messages survive an outage. The first run reads the retained journal, including earlier boots. The logging services themselves are excluded to avoid recursive error ingestion.
+The server collects its own journal directly; do not enable both roles on one host. The client defaults to `osd.heldenzeit.net:6000` and a 1 GiB persistent buffer under `/var/lib/vector`. Elo2 enables the client role; Q1RS enables the server role. These assignments live in host files, while the generic role checks in `modules/roles/opensearch/tests/default.nix` use independent test configurations. The roles use the stable input's Vector version, also on the older Pi hosts, so the native Vector protocol stays aligned. A matching journalctl reads across boots and resumes from the persistent cursor. Journal storage is persistent; retention and rate limits still determine which unread messages survive an outage. The first run reads the retained journal, including earlier boots. The logging services themselves are excluded to avoid recursive error ingestion.
 
 The server defaults are 4 GiB JVM heap, `/data/opensearch`, `/data/vector`, 90 days of retention, a 4 GiB disk buffer per output, Vector on TCP 6000 and Syslog on TCP/UDP 514. Data-consuming units require their mounts. The firewall opens the ingestion ports; the trusted internal network must provide source isolation. Transport to the aggregator is plaintext with no client authentication, as intended for this deployment. UDP Syslog has no delivery guarantees; TCP Syslog also has no application-level acknowledgements.
 
@@ -25,7 +25,7 @@ The OpenSearch backend listens only on loopback port 9200. Its Security plugin r
 
 ## HTTPS without a reverse proxy
 
-Q1RS serves Dashboards directly at `https://osd.heldenzeit.net` on port 443, with native TLS and the OpenSearch Security plugin. There is no Apache or Nginx dependency. Split-horizon DNS must resolve both `osd.heldenzeit.net` for Dashboards and `obs.heldenzeit.net` for ingestion to Q1RS.
+Q1RS serves Dashboards directly at `https://osd.heldenzeit.net` on port 443, with native TLS and the OpenSearch Security plugin. There is no Apache or Nginx dependency. Split-horizon DNS resolves `osd.heldenzeit.net` to Q1RS. Dashboards uses HTTPS on port 443, and Vector clients send logs to the same DNS name on TCP port 6000.
 
 Certbot on apume copies these files as `rsq1`:
 
@@ -83,7 +83,7 @@ bao write identity/oidc/assignment/opensearch \
 bao write identity/oidc/client/opensearch \
   client_type=confidential key=opensearch assignments=opensearch \
   redirect_uris='https://osd.heldenzeit.net/auth/openid/login' \
-  id_token_ttl=10m access_token_ttl=1h
+  id_token_ttl=24h access_token_ttl=24h
 
 umask 077
 OPENSEARCH_CLIENT_FILE=$(mktemp)
@@ -103,6 +103,14 @@ unset OPENSEARCH_CLIENT_FILE OPENSEARCH_CLIENT_ID
 ```
 
 If the three groups already exist, reuse their IDs instead of creating them again. For example, `bao read -field=id identity/group/name/osd_admin` returns the existing administrator group UUID. Check that the intended user's entity is a member and that all three group UUIDs appear in the `opensearch` assignment.
+
+The site defaults set the Dashboards session TTL to eight hours (28,800,000 milliseconds) using `lib.mkDefault` in `site/roles/opensearch.nix`. Hosts can override it with a normal assignment, for example:
+
+```nix
+services.opensearch-dashboards.settings.opensearch_security.session.ttl = 12 * 60 * 60 * 1000;
+```
+
+The existing OpenBao OIDC client has 24-hour ID and access tokens, so no client update is needed for the eight-hour session TTL. These token lifetimes are independent of the OpenBao login token's default TTL. Sign out of Dashboards and sign in again after deployment to start a new session.
 
 The client's backend-generated ID is not the literal name `opensearch`. Q1RS reads both the generated ID and the secret from KV through the existing persistent secrets agent. They are never embedded in the Nix store. The existing `nixfleet-read` policy covers this KV path. The two consumer paths are `/var/lib/opensearch-dashboards/oidc/client-id` and `/var/lib/opensearch-dashboards/oidc/client-secret`.
 
@@ -140,9 +148,11 @@ The welcome prompt mentioning `data_source.enabled`, `workspace.enabled` and `ex
 
 Normalization preserves the original journal event under `journal` and the original message in `event.original`. Journal fields are retained in `_source` without dynamic indexing. Application JSON lives under `application`, using `flat_object` to prevent arbitrary application fields from creating mappings or overwriting host metadata. Important host, service, event, IP and port fields have explicit mappings. Malformed JSON remains searchable as text with `error.message`.
 
-The initial firewall parser recognizes Linux `SRC`, `DST`, `PROTO`, `SPT` and `DPT` tokens and common DROP/REJECT/ACCEPT prefixes. It supports IPv4 and IPv6 and leaves invalid IPs out of typed fields. Real firewall samples should be compared before rollout; arbitrary custom prefixes do not imply an action automatically.
+The initial firewall parser recognizes Linux `SRC`, `DST`, `PROTO`, `SPT` and `DPT` tokens and common DROP/REJECT/ACCEPT prefixes. It supports IPv4 and IPv6 and leaves invalid IPs out of typed fields. Native NixOS `refused connection:` and `refused packet:` prefixes map to `event.action = "deny"`, because the prefix is shared by drop and reject policies. Site firewall policy enables refused TCP connection logging and reverse-path-drop logging. The `rpfilter drop:` prefix maps to `event.action = "drop"`. Check `journalctl -k` for source events when `logs-firewall-*` is empty. Real firewall samples should be compared before rollout; arbitrary custom prefixes do not imply an action automatically.
 
-Vector writes through the aliases `logs-system` and `logs-firewall`. Each index has one primary shard and no replicas. ISM rolls over at seven days or 5 GB and deletes indices after the configured retention age measured from index creation; retention is therefore index-granular. Empty indices may wait for their first document before rollover. Configuration changes update the policy and templates; existing field mappings are not rewritten.
+SSH firewall decisions are emitted by the [SSH accept rule](network.md#ssh-rule-logging) with `CHAIN=I ACTION=allow RULE=ssh`. Vector stores the metadata in `firewall.chain`, `event.action` and `rule.name`. Search `logs-firewall-*` for `rule.name: ssh AND event.action: allow`. The event describes the firewall's decision on incoming SSH traffic reaching this rule. SSH authentication results are emitted by sshd. The parser also accepts the same `CHAIN`, `ACTION` and `RULE` prefix format from other firewall sources.
+
+Vector writes through the aliases `logs-system` and `logs-firewall`. Each index has one primary shard and no replicas. ISM rolls over at seven days or 5 GB and deletes indices after the configured retention age measured from index creation; retention is therefore index-granular. Empty indices may wait for their first document before rollover. Configuration changes update the policy and templates and add compatible declared fields to existing log-index mappings. Existing field types remain fixed.
 
 The role also sets the cluster's default replica count and ISM history replica count to zero, and reconciles existing index replica counts to zero. This includes hidden ISM indices, which otherwise keep a single-node cluster yellow despite healthy log indices.
 

@@ -20,7 +20,7 @@ One nixfleet checkout manages exactly one site. The flake imports `site-defaults
 | `services/resolved.nix` | Resolver activation and DNSSEC policy for the supported NixOS releases |
 | `services/locate.nix` | Locate service activation |
 | `services/secrets.nix` | Secret updater activation and OpenBao address |
-| `roles/opensearch.nix` | Logging endpoint, cluster name, OIDC provider, scopes and group mappings |
+| `roles/opensearch.nix` | Logging endpoint, cluster name, Dashboards session TTL, OIDC provider, scopes and group mappings |
 
 The reusable modules under `../modules/` declare options, implement services and supply technical defaults. Site files assign the declared `nixfleet.*` options or native NixOS options through normal module configuration. Use `lib.mkDefault` for overridable policy. Native declarations such as the DNSSEC per-network submodule can express policy directly when the upstream API needs them.
 
