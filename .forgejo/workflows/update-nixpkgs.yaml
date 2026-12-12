@@ -1,0 +1,42 @@
+name: Update Nixpkgs
+
+on:
+  schedule:
+    - cron: '17 1 * * 0'
+  workflow_dispatch:
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: linux
+    container:
+      image: nixos/nix:2.31.2@sha256:29fc5fe207f159ceb0143c25c19c774062fee02ce5eda118f3067547b3054894
+    steps:
+      - name: Update and evaluate main
+        shell: bash
+        env:
+          JOB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # Keep credentials out of the clone URL and the Git configuration on disk.
+          forgejo_git() {
+            # Expand JOB_TOKEN only when Git calls the helper.
+            # shellcheck disable=SC2016
+            git -c credential.helper='!f() { echo username=forgejo-actions; echo "password=$JOB_TOKEN"; }; f' "$@"
+          }
+
+          forgejo_git clone --depth 1 --branch main "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" fleet
+          cd fleet
+          nix --extra-experimental-features 'nix-command flakes' shell \
+            --inputs-from . nixpkgs#jq -c bash scripts/update-nixpkgs.sh
+
+          if git diff --quiet -- flake.lock; then
+            echo "Nixpkgs is already current."
+            exit 0
+          fi
+
+          git diff -- flake.lock
+          git -c user.name='Forgejo Actions' -c user.email='actions@users.noreply.jo.nom.cx' \
+            commit -m 'Update stable and unstable Nixpkgs' -- flake.lock
+          forgejo_git push origin HEAD:refs/heads/main

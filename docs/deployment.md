@@ -8,12 +8,14 @@ Domain names in examples use `example.org` and its subdomains; replace them with
 - [Automatic deploy-key bootstrap](#automatic-deploy-key-bootstrap)
 - [First publication and activation](#first-publication-and-activation)
 - [Polling and activation](#polling-and-activation)
+- [User-manager shutdown during activation](#user-manager-shutdown-during-activation)
 - [Pause, retention and recovery](#pause-retention-and-recovery)
 - [Local emergency changes without Git](#local-emergency-changes-without-git)
     - [Pause and prepare a separate working copy](#pause-and-prepare-a-separate-working-copy)
     - [Build and activate locally](#build-and-activate-locally)
     - [Restore an already built generation](#restore-an-already-built-generation)
     - [Return to GitOps](#return-to-gitops)
+- [Weekly Nixpkgs updates](#weekly-nixpkgs-updates)
 - [Validation commands](#validation-commands)
 
 <!-- /TOC -->
@@ -200,6 +202,14 @@ Normal `nixos-rebuild switch` uses `/nix/var/nix/profiles/system`; comin uses `/
 
 These commands document the recovery procedure; a complete offline rebuild and recovery cycle has not yet been rehearsed on the hosts.
 
+## Weekly Nixpkgs updates
+
+[Update Nixpkgs](../.forgejo/workflows/update-nixpkgs.yaml) runs on a schedule and can also be started manually from Forgejo Actions on `main`. Enable Actions on the repository and use `main` as its default branch. The `linux` runner must support Docker job images and reach Forgejo, Docker Hub, GitHub and the Nix binary cache. The job token needs permission to push to `main`. Branch protection still applies.
+
+The job updates stable and unstable Nixpkgs and evaluates one system per architecture without building it. The representatives are `wy-q1rs` (`x86_64-linux`, including the OpenSearch server) and `raspi-u5mi` (`aarch64-linux`). Local `just update` still evaluates all hosts. It compares the result with the original lockfile and allows only the locked values of the root `nixpkgs` and `nixpkgs-unstable` inputs to change. Both Pis stay on their fixed NixOS 25.05 base (`nixpkgs-pi`). Packages selected separately from unstable, such as Atuin, can still change on the Pis.
+
+An unchanged lockfile produces no commit. A successful update pushes only `flake.lock` directly to `main`. If another commit wins the race, the push fails safely. Rerun the workflow on the new revision. Comin then builds and activates the published revision and may [reboot hosts](reboots.md). Check the Actions log for update failures and run `git fetch origin` followed by `just status origin/main` for deployment progress.
+
 ## Validation commands
 
 Use `just exec '<command>' [hosts...]` to run a command on the fleet over SSH. The default host list comes from the local flake's `nixosConfigurations`. Optional hostnames select a subset and are validated against that list before any remote command runs. Hosts run in parallel, output lines include their hostname, and a remote command or SSH failure produces a nonzero exit status after the remaining commands finish. Quote the command to keep pipes, variables and redirects for the remote shell. Execution requires noninteractive SSH authentication; commands run without a terminal or standard input.
@@ -242,7 +252,7 @@ just eval
 just config wy-q1rs services.comin
 ```
 
-`just check` evaluates the flake and runs its checks on the local platform. `just test` reruns the reboot and fleet status test check, including ShellCheck, with `--rebuild` and visible build logs. `just check` retains normal Nix caching. `just eval` evaluates all supported platforms without builds or test execution. These commands use `path:` to include source files before they are added to Git and do not update `flake.lock`. `just config <hostname> <configtree>` prints the selected effective configuration as JSON, for example `just config raspi-u5mi networking`. This inspection command also requires local `jq`. Only Nix and Just are needed locally for the check commands; the check's Bash, Python, jq and ShellCheck come from Nixpkgs. Comin host builds do not automatically run the checks, and no CI trigger is configured here.
+`just check` evaluates the flake and runs its checks on the local platform. `just test` reruns the reboot and fleet status test check, including ShellCheck, with `--rebuild` and visible build logs. `just check` retains normal Nix caching. `just eval` evaluates all supported platforms without builds or test execution. These commands use `path:` to include source files before they are added to Git and do not update `flake.lock`. `just config <hostname> <configtree>` prints the selected effective configuration as JSON, for example `just config raspi-u5mi networking`. This inspection command also requires local `jq`. Only Nix and Just are needed locally for the check commands; the check's Bash, Python, jq and ShellCheck come from Nixpkgs. Comin host builds and the weekly update workflow do not execute the test suite.
 
 On a matching Linux builder:
 
