@@ -1,12 +1,10 @@
 # Automatic bootstrap
 
-Wie können die normalen /etc/nixos Sachen automatisch in nixfleet config überführt werden?
+Wie können die normalen /etc/nixos/*nix Sachen automatisch in nixfleet config überführt werden?
 
 # nixos anywhere
 
 Ist das eine gute Idee zum bootstrappen von VMs?
-
-# Secret management (see ststefanix)
 
 # Fully auto-provision VMs
 
@@ -16,7 +14,7 @@ Wie kommt der ssh key nach forgejo?
 
 # Orchestrator?
 
-Würde das die Probleme mit dem initialen Secret verbesser?
+Würde das die Probleme mit dem initialen Secret verbessern?
 
 # auto-update nixos unstable
 

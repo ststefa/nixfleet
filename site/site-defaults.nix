@@ -10,6 +10,7 @@
     ./common/sudo.nix
     ./common/users.nix
     ./common/wireless.nix
+
     ./services/atuin.nix
     ./services/collectd.nix
     ./services/comin.nix
@@ -18,6 +19,7 @@
     ./services/openssh.nix
     ./services/resolved.nix
     ./services/secrets.nix
+
     ./roles/opensearch.nix
   ];
 }
