@@ -68,8 +68,18 @@ def classify(status, running, target):
     return "waiting for deployment", ""
 
 
+def format_uptime(seconds):
+    if not seconds.isdecimal():
+        return "?"
+    days, remainder = divmod(int(seconds), 86400)
+    hours, remainder = divmod(remainder, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    prefix = f"{days}d " if days else ""
+    return f"{prefix}{hours:02}:{minutes:02}:{seconds:02}"
+
+
 def inspect(host, target):
-    command = "sudo -n comin status --json && printf '\\n' && readlink -f /run/current-system"
+    command = "sudo -n comin status --json && printf '\\n' && readlink -f /run/current-system && { cut -d. -f1 /proc/uptime || true; }"
     try:
         result = run([
             "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
@@ -78,18 +88,19 @@ def inspect(host, target):
         ], timeout=30)
         payload = result.stdout.lstrip()
         status, end = json.JSONDecoder().raw_decode(payload)
-        running = payload[end:].strip()
-        if not running.startswith("/nix/store/") or "\n" in running:
+        running, _, seconds = payload[end:].strip().partition("\n")
+        if not running.startswith("/nix/store/"):
             raise ValueError("Invalid /run/current-system response")
         state, detail = classify(status, running, target)
         reboot = status.get("need_to_reboot")
-        return (host, target[:8], state, "yes" if reboot is True else "no" if reboot is False else "?"), detail
+        flag = "yes" if reboot is True else "no" if reboot is False else "?"
+        return (host, target[:8], state, flag, format_uptime(seconds)), detail
     except subprocess.CalledProcessError as error:
-        return (host, target[:8], "query failed", "?"), error.stderr.strip()
+        return (host, target[:8], "query failed", "?", "?"), error.stderr.strip()
     except subprocess.TimeoutExpired:
-        return (host, target[:8], "unreachable", "?"), "SSH status query timed out after 30 seconds"
+        return (host, target[:8], "unreachable", "?", "?"), "SSH status query timed out after 30 seconds"
     except (ValueError, TypeError, KeyError, AttributeError) as error:
-        return (host, target[:8], "invalid status data", "?"), str(error)
+        return (host, target[:8], "invalid status data", "?", "?"), str(error)
 
 
 def main():
@@ -104,8 +115,8 @@ def main():
     print(f"Target: {target}\n")
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(hosts)) or 1) as pool:
         results = list(pool.map(lambda host: inspect(host, target), sorted(hosts)))
-    rows = [("HOST", "TARGET COMMIT", "STATE", "REBOOT")] + [row for row, _ in results]
-    widths = [max(len(row[i]) for row in rows) for i in range(4)]
+    rows = [("HOST", "TARGET COMMIT", "STATE", "REBOOT", "UPTIME")] + [row for row, _ in results]
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
     for row in rows:
         print("  ".join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
     for row, detail in results:
