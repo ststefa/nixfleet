@@ -2,7 +2,8 @@ name: Update Nixpkgs
 
 on:
   schedule:
-    - cron: '17 1 * * 0'
+    # minute hour dom moy dow
+    - cron: '17 1 * * *'
   workflow_dispatch:
 
 jobs:
