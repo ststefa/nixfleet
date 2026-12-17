@@ -14,7 +14,7 @@ Wie kommt der ssh key nach forgejo?
 
 # Orchestrator?
 
-Würde das die Probleme mit dem initialen Secret verbessern?
+Würde eine zentraler Aktor, der Aktivitäten anstösst und koordiniert, die Probleme mit dem initialen Secret verbessern?
 
 # auto-update nixos unstable
 

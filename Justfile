@@ -121,3 +121,17 @@ config hostname configtree:
     #!/usr/bin/env bash
     set -euo pipefail
     nix --extra-experimental-features 'nix-command flakes' eval --json --no-write-lock-file "path:$PWD#nixosConfigurations.$1.config.$2" | jq
+
+# List declared options under a host's nixfleet or native NixOS namespace.
+[positional-arguments]
+options hostname namespace="nixfleet":
+    @NIXFLEET_HOST="$1" NIXFLEET_OPTION="$2" \
+      nix --extra-experimental-features 'nix-command flakes' eval --impure --no-update-lock-file --raw --file scripts/options.nix --apply 'q: q.options'
+
+# Show one option's declaration, default and effective value as JSON.
+[positional-arguments]
+option hostname path:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    NIXFLEET_HOST="$1" NIXFLEET_OPTION="$2" \
+      nix --extra-experimental-features 'nix-command flakes' eval --impure --no-update-lock-file --json --file scripts/options.nix --apply 'q: q.option' | jq

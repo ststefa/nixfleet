@@ -1,34 +1,23 @@
-# Site configuration
+# Site policy
 
-One nixfleet checkout manages exactly one site. The flake imports `site-defaults.nix` for every registered host. This entry point explicitly imports the shared policy files under `common/`, `services/` and `roles/`.
+One checkout manages one site. [site-defaults.nix](site-defaults.nix) selects the policies applied to every registered host.
 
-| File | Site policy |
-| --- | --- |
-| `common/network.nix` | Host DNS domain and per-network DNSSEC exceptions |
-| `common/wireless.nix` | WLAN SSID and its OpenBao secret declaration, applied when wireless is enabled |
-| `common/users.nix` | Administrator public SSH keys for the host's `mainUser` |
-| `common/sudo.nix` | Sudo access and authentication timeout |
-| `common/regional.nix` | Timezone, locale, console font and keyboard layout through `modules/common/regional.nix` |
-| `common/nix.nix` | Garbage-collection schedule and retention |
-| `common/packages.nix` | Shared system package selection |
-| `common/shell.nix` | Shell aliases and Bash history preferences |
-| `common/firewall.nix` | Named `http` allowance for TCP 80/443 and native refused/reverse-path logging policy |
-| `services/atuin.nix` | Atuin activation, sync endpoint and user preferences |
-| `services/collectd.nix` | Monitoring activation and plugin selection |
-| `services/comin.nix` | Deployment activation, Git remote, SSH server trust, confirmation, reboot and retention policy |
-| `services/openssh.nix` | SSH service activation, access policy and contribution to `rules.ssh` |
-| `services/resolved.nix` | Resolver activation and DNSSEC policy for the supported NixOS releases |
-| `services/locate.nix` | Locate service activation |
-| `services/logind.nix` | Keep user managers for 60 seconds after the last logout to reduce deployment activation races |
-| `services/secrets.nix` | Secret updater activation and OpenBao address |
-| `roles/opensearch.nix` | Logging endpoint, cluster name, Dashboards session TTL, OIDC provider, scopes and group mappings |
+- [Common settings](common/) define administrator access, packages, network and operating preferences.
+- [Services](services/) configure shared infrastructure such as the Git remote and OpenBao address.
+- [Roles](roles/) supply site values for features that hosts opt into.
 
-The reusable modules under `../modules/` declare options, implement services and supply technical defaults. Site files assign the declared `nixfleet.*` options or native NixOS options through normal module configuration. Use `lib.mkDefault` for overridable policy. Native declarations such as the DNSSEC per-network submodule can express policy directly when the upstream API needs them.
+## Administrator access
 
-Site policy enables the shared baseline services. Hosts select hardware profiles, enable optional roles and supply machine-specific overrides. Site files can condition policy on an enabled feature, as the WLAN file does. Keep host selection and hostname-specific exceptions in `hosts/`.
+Each host names its primary administrator with `mainUser`. The [user module](../modules/common/users.nix) creates a regular account in the `wheel` group. The site supplies [authorized SSH keys](common/users.nix) and [sudo policy](common/sudo.nix). The current policy allows passwordless sudo for wheel members, so a shared administrator key grants privileged access across the hosts that trust it.
 
-Administrator keys are additive so host-specific keys, including the certificate distributor's key, merge with them. The sudo timeout uses `lib.mkBefore` to merge with native sudoers fragments. Other lists follow normal NixOS merging and override priorities.
+Keep human access separate from the host's read-only Git deploy key and its [OpenBao identity](../docs/secrets.md). When rotating an administrator key, verify a second login and sudo access before removing the old key.
 
-Set `nixfleet.common.packages.include` to replace the shared package selection or use `.exclude` to remove selected packages from that contribution. Additional `environment.systemPackages` entries merge normally. Required site addresses such as `nixfleet.services.secrets.address` must be supplied when the corresponding service is enabled. Keep private keys, tokens, passwords and secret contents in runtime files outside Git and the Nix store.
+## Package selection
 
-See the [module and site convention](../docs/module-options.md#roles-and-site-defaults) and the [option reference](../docs/options.md).
+The [shared package list](common/packages.nix) gives hosts a common set of tools. To add a tool on one host, use `environment.systemPackages`. To omit a shared tool, use `nixfleet.common.packages.exclude`. This filters only the shared contribution. A service or another module can still install the same package.
+
+Packages normally come from the host's selected Nixpkgs release. A host can select individual packages from the separately locked unstable input while keeping its base release unchanged. Such packages still follow [automated updates](../docs/deployment.md#automated-nixpkgs-updates).
+
+## Changing shared policy
+
+Keep machine-specific choices under [hosts](../hosts/) and reusable behavior under [modules](../modules/). Before changing a shared default, inspect a representative host with `just config` and evaluate the fleet with `just eval`. See [configuration scope](../docs/module-options.md).

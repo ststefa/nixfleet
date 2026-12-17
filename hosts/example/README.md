@@ -1,23 +1,23 @@
-# Example host
+# Migrate an installed NixOS host
 
-Domain names in examples use `example.org` and its subdomains; replace them with your deployment's values. Actual defaults are defined in the linked Nix modules.
+Use this template to bring an existing installation under fleet management without repartitioning it. For a blank machine, start with [installation from USB](../../docs/installation.md). Only machines registered in [flake.nix](../../flake.nix) participate in deployment.
 
-This directory is a template and an override reference. It is absent from `nixosConfigurations`; comin cannot select it as a fleet host. Its hardware file is a placeholder without root or EFI filesystems. No configuration on an existing host changes when these examples are edited.
+## Preserve access and boot settings
 
-The defaults come from the modules assembled by `mkHost`. Commented assignments show optional overrides, not settings that all need to be enabled. Choose one of conflicting alternatives, such as Atuin package selection or comin confirmation mode. Examples using the NixOS 25.05 resolver API apply only to the pinned Pis; the default template targets the stable x86_64 release.
+Back up `/etc/nixos` on the target and keep a recovery console available. Record the installed `system.stateVersion`, bootloader, filesystems, network and administrator access. Preserve these during enrollment. Treat bootloader and disk migrations as separate changes. If retaining GRUB, explicitly disable the profile’s systemd-boot default and preserve the installed GRUB settings.
 
-| File | Purpose |
-| --- | --- |
-| `default.nix` | Host entry point, confirmation and reboot examples |
-| `configuration.nix` | Common settings, shell aliases and functions, packages, primary user, GC and service overrides |
-| `boot.nix` | Boot profile and hardware imports, kernel, loader and serial-console examples |
-| `network.nix` | Network profile selection, static addressing and Pi alternatives |
-| `firewall.nix` | Backend selection and additive or replacement port policies |
-| `hardware-configuration.nix` | Placeholder to replace with the target's real hardware and filesystem configuration |
+From the development checkout, create a new host directory and retrieve the installed hardware configuration. Replace `my-host` with the actual hostname and use the existing SSH account.
 
-To create a real host, copy this directory to `hosts/<hostname>`, replace the hardware file, choose exactly one boot profile and one network profile, and adjust the interface names and addresses. Boot and network profile selection are independent. The `192.0.2.0/24` addresses and `example.org` names are documentation placeholders. Replace the example SSH public key if using that assignment. The shared user module already supplies the fleet administrator key. Additional user groups and keys merge with that shared definition.
+```sh
+cp -R hosts/example hosts/my-host
+scp my-host:/etc/nixos/hardware-configuration.nix hosts/my-host/hardware-configuration.nix
+```
 
-Register the new host explicitly in `flake.nix`:
+Carry over separate mount definitions, bootloader settings and required local services. If the machine already uses Disko, retain its existing disk modules and imports. Choose [boot](../../docs/boot.md) and [network](../../docs/network.md) profiles independently. Review the [site defaults](../../site/README.md), especially SSH keys, sudo and firewall access.
+
+## Register and publish
+
+Add a matching entry to `nixosConfigurations` in the flake. Use a regular administrator account.
 
 ```nix
 my-host = mkHost {
@@ -27,8 +27,54 @@ my-host = mkHost {
 };
 ```
 
-For the existing Pi UEFI/ACPI setup, use `system = "aarch64-linux"`, select `nixpkgs = nixpkgs-pi` and select the respective `raspberry.nix` imports in both `boot.nix` and `network.nix`. The boot profile preserves the shared pinned kernel and boot defaults; supply the machine's real hardware configuration, firmware setup and any device-specific quirks. A Raspberry network profile alone does not configure Raspberry Pi hardware. Set `system.stateVersion` for the initial installation; the pinned 25.05 setup needs its matching state version. Do not increase it during routine upgrades. See [boot profiles](../../docs/boot.md).
+Choose the architecture with `system` and the NixOS release with the `nixpkgs` input. Omit `nixpkgs` to follow the site default. For example, the [Raspberry Pi hosts](../../docs/raspberry-pi-5.md) use `system = "aarch64-linux";` and `nixpkgs = nixpkgs-pi;` to retain a compatible release. Keep the installed `system.stateVersion` when changing releases.
 
-Other upstream settings remain available through their native NixOS paths. For example, changing `services.openssh.ports` controls SSH's service-owned opening, while port 22 in the common firewall list remains separately configured. Opening a port does not enable the corresponding service. See the [option reference](../../docs/options.md), [network profiles](../../docs/network.md) and [reboot behavior](../../docs/reboots.md).
+Keep credentials outside Git and provision any required [secrets](../../docs/secrets.md) separately.
 
-After replacing the placeholders and registering a real host, run `just eval` and inspect its effective configuration with `just config <hostname> nixfleet`. The unregistered template is not a deployable machine and is not included in normal fleet evaluations.
+For a controlled handover, ensure these overrides appear once inside the module in the copied [default.nix](default.nix). The fresh installation example already includes them.
+
+```nix
+nixfleet.services.comin.deployConfirmer.mode = "manual";
+nixfleet.services.comin.reboot.enable = false;
+```
+
+Review the [administrator keys](../../site/common/users.nix) and [Git remote](../../site/services/comin.nix). Run the following in a checkout with no unrelated staged changes. Check the staged diff for secrets, unrelated files and missing imports before committing.
+
+```sh
+just eval
+git add flake.nix flake.lock hosts/my-host
+git diff --cached
+```
+
+Once reviewed, commit and publish the configuration. The push makes the revision available to all existing hosts.
+
+```sh
+git commit -m "Register my-host"
+git push origin HEAD:main && git rev-parse HEAD
+```
+
+For a new installation, [return to the live system procedure](../../docs/installation.md#4-transfer-the-published-revision). The remaining steps apply only to an existing installation.
+
+## Test the migration
+
+Transfer the published commit to a fresh directory on the running host.
+
+```sh
+git archive HEAD | ssh my-host 'mkdir ~/nixfleet-bootstrap && tar -x -C ~/nixfleet-bootstrap'
+```
+
+On the target, activate temporarily. This changes the running system while preserving the previous boot default.
+
+```sh
+cd ~/nixfleet-bootstrap
+sudo nixos-rebuild test --flake "path:$PWD#my-host"
+systemctl --failed
+```
+
+Verify DNS, storage, required services, sudo and a second SSH login. If the test fails, keep the previous boot default and repair the configuration before proceeding. Once the test succeeds, make it persistent from the same directory.
+
+```sh
+sudo nixos-rebuild switch --flake "path:$PWD#my-host"
+```
+
+Continue with [commissioning](../../docs/installation.md#commission-the-host). Keep the original backup until a successful managed deployment and reboot. The managed `/etc/nixos/README` points to the repository used for subsequent changes.
