@@ -135,3 +135,58 @@ option hostname path:
     set -euo pipefail
     NIXFLEET_HOST="$1" NIXFLEET_OPTION="$2" \
       nix --extra-experimental-features 'nix-command flakes' eval --impure --no-update-lock-file --json --file scripts/options.nix --apply 'q: q.option' | jq
+
+# List fleet hosts, architectures, NixOS releases and roles. Append --json for JSON.
+[positional-arguments]
+hosts format="":
+    @python3 scripts/inventory.py hosts "$@"
+
+# Inspect a host and its deployment policy. Append --json for JSON.
+[positional-arguments]
+host hostname format="":
+    @python3 scripts/inventory.py host "$@"
+
+# List available roles and the hosts using them. Append --json for JSON.
+[positional-arguments]
+roles format="":
+    @python3 scripts/inventory.py roles "$@"
+
+# Inspect a role, its declarations and options. Append --json for JSON.
+[positional-arguments]
+role name format="":
+    @python3 scripts/inventory.py role "$@"
+
+# List fleet services and enabled hosts. Append --json for JSON.
+[positional-arguments]
+services format="":
+    @python3 scripts/inventory.py services "$@"
+
+# Compare a configuration path across hosts. Append --json for JSON.
+[positional-arguments]
+compare configtree format="":
+    @python3 scripts/inventory.py compare "$@"
+
+# Show direct flake inputs, locked revisions and age. Append --json for JSON.
+[positional-arguments]
+inputs format="":
+    @python3 scripts/inventory.py inputs "$@"
+
+# Show declared incoming port allowances. Append --json for JSON.
+[positional-arguments]
+firewall hostname format="":
+    @python3 scripts/inventory.py firewall "$@"
+
+# List managed secret names and destinations. Append --json for JSON.
+[positional-arguments]
+secrets hostname format="":
+    @python3 scripts/inventory.py secrets "$@"
+
+# Show Disko devices and filesystem mounts. Append --json for JSON.
+[positional-arguments]
+disks hostname format="":
+    @python3 scripts/inventory.py disks "$@"
+
+# List configured system packages. Append --json for JSON.
+[positional-arguments]
+packages hostname format="":
+    @python3 scripts/inventory.py packages "$@"

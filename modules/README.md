@@ -40,6 +40,8 @@ NixOS merges these definitions into one configuration. The role reads the result
 4. **Supply shared preferences.** If the role needs site values, add `site/roles/<component>.nix` to [site-defaults.nix](../site/site-defaults.nix). Use `lib.mkDefault` for values a host may override.
 5. **Enable it on one host.** Provide the host's identity, storage and secret declarations. Check the effective configuration before expanding the rollout.
 
+[`just roles`](../docs/inventory.md) discovers the first `enable` option along each branch of `nixfleet.roles`. Put distinct role switches at the same level. Nested switches such as `server.oidc.enable` configure a feature of their parent role.
+
 ## Integrate with shared infrastructure
 
 Keep each requirement close to the feature that introduces it.

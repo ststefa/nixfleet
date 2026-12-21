@@ -13,10 +13,27 @@ Nixfleet manages a fleet of NixOS machines from one Git repository. Each host pu
 **Each host deploys independently.** Pushing to `main` makes a revision available to all hosts. Each host can be building, running the new system or still offline. A kernel change normally triggers an automatic [reboot](docs/reboots.md) after activation.
 
 **Hosts can run different NixOS releases.** Each host can use the default Nixpkgs input or select a separate revision for compatibility. The [Forgejo workflow](.forgejo/workflows/update-nixpkgs.yaml) updates the shared stable and unstable inputs. For example, the [Raspberry Pi hosts](docs/raspberry-pi-5.md) stay on NixOS 25.05 while other hosts follow the shared stable input.
-
-**Options are discoverable per host.** The flake exposes the options available for each host’s NixOS release and modules. Use [`just options <hostname>`](docs/options.md) to list them, `just option` to trace a setting to its source and `just config` to see its effective value.
+1^
+**The fleet and its options are discoverable.** The flake exposes the hosts, roles and services in the fleet. Each host’s NixOS release and modules determine which options you can configure.
 
 **Secrets stay outside Git.** Hosts declare which files they need. The [OpenBao agent](docs/secrets.md) keeps local copies up to date so services can start even when OpenBao is unavailable.
+
+## Explore the fleet
+
+These commands read the configuration in your local checkout, so you can use them even when the hosts are offline.
+
+| What do you want to know? | Command |
+| --- | --- |
+| Which machines belong to the fleet? | `just hosts` |
+| How is one machine configured? | `just host wy-q1rs` |
+| Which roles are available? | `just roles` |
+| Which services are enabled where? | `just services` |
+| Which nixfleet options can I configure on this host? | `just options wy-q1rs` |
+| Which kernel version is configured for each host? | `just compare boot.kernelPackages.kernel.version` |
+| Which incoming ports does the firewall allow? | `just firewall wy-q1rs` |
+| How old are the pinned flake inputs? | `just inputs` |
+
+Run `just` to list all commands. See [Fleet inventory](docs/inventory.md) and [Configuration options](docs/options.md) for more examples.
 
 ## Concepts
 
@@ -40,7 +57,7 @@ git fetch origin
 just status origin/main
 ```
 
-Plain `just status` targets your local `HEAD`, which can lag behind automated updates. Use `just` to list all commands.
+Plain `just status` targets your local `HEAD`, which can lag behind automated updates.
 
 ## Operating guides
 

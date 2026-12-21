@@ -4,7 +4,7 @@ Each host exposes two trees through the flake. `options` describes what you can 
 
 ## Discover available options
 
-Start with a registered hostname. The host determines the imported modules and NixOS release. For example, these commands narrow the search from the whole fleet namespace to OpenSSH.
+Use [`just hosts`](inventory.md) to find a registered hostname. The host determines the imported modules and NixOS release. For example, these commands narrow the search from the whole fleet namespace to OpenSSH.
 
 ```sh
 just options wy-q1rs
@@ -60,7 +60,7 @@ just config wy-q1rs services.openssh.enable
 just config wy-q1rs nixfleet.services.openssh
 ```
 
-The first two commands read the same switch. To try an override, change the relevant [host setting](../hosts/example/configuration.nix), repeat the query and run `just eval` before publishing.
+The first two commands read the same switch. Use `just compare services.openssh.enable` to check it across hosts. To try an override, change the relevant [host setting](../hosts/example/configuration.nix), repeat the query and run `just eval` before publishing.
 
 ## Choose a guide
 
