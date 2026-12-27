@@ -112,20 +112,16 @@ Create `hosts/my-host/disk-config.nix` with the verified disk identifier. This l
 }
 ```
 
-Replace the copied `hosts/my-host/default.nix` with the following. The two temporary overrides keep activation under manual control during setup.
+In the copied `hosts/my-host/configuration.nix`, add `inputs` to the module arguments, add the two Disko entries to its existing `imports` list, and set the temporary overrides below. Keep the existing boot, network and firewall imports. The overrides keep activation under manual control during setup.
 
 ```nix
-{ inputs, ... }:
-{
-  imports = [
-    inputs.disko.nixosModules.disko
-    ./configuration.nix
-    ./disk-config.nix
-  ];
+# Add to the existing imports list:
+inputs.disko.nixosModules.disko
+./disk-config.nix
 
-  nixfleet.services.comin.deployConfirmer.mode = "manual";
-  nixfleet.services.comin.reboot.enable = false;
-}
+# Add to the module configuration:
+nixfleet.services.comin.deployConfirmer.mode = "manual";
+nixfleet.services.comin.reboot.enable = false;
 ```
 
 Check that the selected administrator’s public key is authorized. Defer services that require credentials until the host can retrieve them. Follow [Register and publish](../hosts/example/README.md#register-and-publish) through the Git push. The overrides above are already in place. Continue only after a successful push.

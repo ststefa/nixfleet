@@ -2,7 +2,7 @@
 # your system. Help is available in the configuration.nix(5) man page, on
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ config, lib, pkgs, ... }:
+{ ... }:
 
 {
   imports =
@@ -11,7 +11,7 @@
       ./network.nix
       ./firewall.nix
     ];
-# Failing experiment with nonworking firmware in 26.05+mainline kernel
+# Failing experiment with nonworking firmware in 26.05+mainline kernel; add pkgs to the module arguments to enable it.
 #hardware.firmware = [
 #  (pkgs.runCommand "rpi5-acpi-wifi-firmware" { } ''
 #    mkdir -p "$out/lib/firmware/brcm"

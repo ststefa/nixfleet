@@ -1,7 +1,8 @@
-{ config, lib, pkgs, unstable, ... }:
+{ inputs, unstable, ... }:
 
 {
   imports = [
+    inputs.disko.nixosModules.disko
     ./boot.nix
     ./network.nix
     ./firewall.nix

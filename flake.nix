@@ -67,7 +67,7 @@
           ./modules/roles/opensearch
 
           ./site/site-defaults.nix
-          (./hosts + "/${hostname}/default.nix")
+          (./hosts + "/${hostname}/configuration.nix")
         ];
       };
   in {

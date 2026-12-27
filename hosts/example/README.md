@@ -31,7 +31,7 @@ Choose the architecture with `system` and the NixOS release with `release`. Omit
 
 Keep credentials outside Git and provision any required [secrets](../../docs/secrets.md) separately.
 
-For a controlled handover, ensure these overrides appear once inside the module in the copied [default.nix](default.nix). The fresh installation example already includes them.
+For a controlled handover, ensure these overrides appear once inside the module in the copied [configuration.nix](configuration.nix). The fresh installation example already includes them.
 
 ```nix
 nixfleet.services.comin.deployConfirmer.mode = "manual";
