@@ -20,6 +20,8 @@ Boot and network profiles are independent choices. A host can also enable severa
 
 Start with a native NixOS option when it covers the whole change. A service module makes sense when several hosts share an integration. For example, the [OpenSSH module](services/openssh.nix) keeps the firewall allowance aligned with the SSH listener.
 
+The [Caddy integration](../docs/caddy.md) provides a shared HTTPS reverse proxy for services on a host while retaining the native NixOS virtual host options.
+
 Use a role when one operational decision should coordinate several settings or services. A backup server might need a storage directory, a service account, a listener and a retention policy. The host can select the server role and its storage location while the role keeps those requirements consistent.
 
 ## Configuration layers

@@ -1,4 +1,4 @@
-{ config, lib, pkgs, options, mainUser, ... }:
+{ config, lib, pkgs, options, ... }:
 
 let
   cfg = config.nixfleet.roles.opensearch.server;
@@ -46,15 +46,7 @@ in
       publicUrl = lib.mkOption {
         type = lib.types.nullOr (lib.types.strMatching "https://[^/]+(:[0-9]+)?");
         default = null;
-        description = "External HTTPS origin. Null keeps Dashboards on localhost:5601 over HTTP.";
-      };
-      certificateFile = lib.mkOption {
-        type = lib.types.str;
-        default = "${dashboardsDir}/tls/fullchain.pem";
-      };
-      keyFile = lib.mkOption {
-        type = lib.types.str;
-        default = "${dashboardsDir}/tls/privkey.pem";
+        description = "External HTTPS origin supplied by a reverse proxy. Dashboards listens on localhost:5601.";
       };
     };
     oidc = {
@@ -102,7 +94,6 @@ in
       });
       systemd.tmpfiles.rules = [
         "d ${dashboardsDir} 0711 opensearch-dashboards opensearch-dashboards -"
-        "d ${dashboardsDir}/tls 2750 ${mainUser} opensearch-dashboards -"
         "d ${dashboardsDir}/oidc 0700 opensearch-dashboards opensearch-dashboards -"
         "e ${cfg.vectorDataDir}/rejected - - - 14d"
       ];
@@ -112,7 +103,6 @@ in
           allowedTCPPorts = [ cfg.vectorPort cfg.syslogPort ];
           allowedUDPPorts = [ cfg.syslogPort ];
         };
-        http.allowedTCPPorts = lib.mkDefault (lib.optional tls 443);
       };
     }))
   ];

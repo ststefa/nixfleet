@@ -12,12 +12,9 @@ in
       package = import ./packages/opensearch-dashboards { inherit pkgs; };
       settings = {
         server = {
-          host = if tls then "0.0.0.0" else "127.0.0.1";
-          port = if tls then 443 else 5601;
-          ssl = { enabled = tls; } // lib.optionalAttrs tls {
-            certificate = cfg.dashboards.certificateFile;
-            key = cfg.dashboards.keyFile;
-          };
+          host = "127.0.0.1";
+          port = 5601;
+          ssl.enabled = false;
         };
         opensearch = {
           hosts = [ "https://localhost:9200" ];
@@ -46,12 +43,10 @@ in
     systemd.services.opensearch-dashboards = {
       requires = [ "opensearch-bootstrap.service" "opensearch-config.service" ];
       after = [ "opensearch-bootstrap.service" "opensearch-config.service" ];
-      unitConfig.ConditionFileNotEmpty = lib.optionals tls [ cfg.dashboards.certificateFile cfg.dashboards.keyFile ]
-        ++ lib.optionals cfg.oidc.enable [ cfg.oidc.clientIdFile cfg.oidc.clientSecretFile ];
+      unitConfig.ConditionFileNotEmpty = lib.optionals cfg.oidc.enable [ cfg.oidc.clientIdFile cfg.oidc.clientSecretFile ];
       serviceConfig = {
         DynamicUser = lib.mkForce false;
         StateDirectoryMode = "0711";
-        AmbientCapabilities = lib.optional tls "CAP_NET_BIND_SERVICE";
         Restart = "on-failure";
         RestartSec = "10s";
       };

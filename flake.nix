@@ -47,20 +47,25 @@
         };
         modules = [
           home-manager.nixosModules.home-manager
-          ./modules/common/nix.nix
-          ./modules/common/shell.nix
+
           ./modules/common/firewall.nix
+          ./modules/common/nix.nix
           ./modules/common/regional.nix
-          ./modules/common/users.nix
+          ./modules/common/shell.nix
           ./modules/common/sudo.nix
-          ./modules/services/resolved.nix
-          ./modules/services/openssh.nix
-          ./modules/services/comin.nix
+          ./modules/common/users.nix
+
           ./modules/services/atuin.nix
+          ./modules/services/caddy.nix
           ./modules/services/collectd.nix
+          ./modules/services/comin.nix
           ./modules/services/locate.nix
+          ./modules/services/openssh.nix
+          ./modules/services/resolved.nix
           ./modules/services/secrets.nix
+
           ./modules/roles/opensearch
+
           ./site/site-defaults.nix
           (./hosts + "/${hostname}/default.nix")
         ];
