@@ -27,7 +27,7 @@ my-host = mkHost {
 };
 ```
 
-Choose the architecture with `system` and the NixOS release with the `nixpkgs` input. Omit `nixpkgs` to follow the site default. For example, the [Raspberry Pi hosts](../../docs/raspberry-pi-5.md) use `system = "aarch64-linux";` and `nixpkgs = nixpkgs-pi;` to retain a compatible release. Keep the installed `system.stateVersion` when changing releases.
+Choose the architecture with `system` and the NixOS release with `release`. Omit `release` to use the site default. For example, the [Raspberry Pi hosts](../../docs/raspberry-pi-5.md) use `system = "aarch64-linux";` and `release = "25.05";` to retain a compatible release. The release selects matching Nixpkgs and Home Manager inputs; add another pair in `flake.nix` when a different release is needed. Keep the installed `system.stateVersion` when changing releases.
 
 Keep credentials outside Git and provision any required [secrets](../../docs/secrets.md) separately.
 

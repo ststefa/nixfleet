@@ -4,7 +4,15 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-pi.url = "github:NixOS/nixpkgs/ac62194c3917d5f474c1a844b6fd6da2db95077d";
+    nixpkgs-25-05.url = "github:NixOS/nixpkgs/ac62194c3917d5f474c1a844b6fd6da2db95077d";
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    home-manager-25-05 = {
+      url = "github:nix-community/home-manager/release-25.05";
+      inputs.nixpkgs.follows = "nixpkgs-25-05";
+    };
     # Workaround for repeated HTTP 504 errors from GitHub API and archive downloads:
     # fetch both updateable Nixpkgs inputs directly through shallow Git clones.
     #nixpkgs.url = "git+https://github.com/NixOS/nixpkgs.git?ref=nixos-26.05&shallow=1";
@@ -21,9 +29,16 @@
     };
   };
 
-  outputs = inputs@{ nixpkgs-pi, nixpkgs-unstable, ... }:
+  outputs = inputs@{ nixpkgs-unstable, ... }:
   let
-    mkHost = { hostname, system, mainUser, nixpkgs ? inputs.nixpkgs }:
+    releases = {
+      "26.05" = { nixpkgs = inputs.nixpkgs; home-manager = inputs.home-manager; };
+      "25.05" = { nixpkgs = inputs.nixpkgs-25-05; home-manager = inputs.home-manager-25-05; };
+    };
+    mkHost = { hostname, system, mainUser, release ? "26.05" }:
+      let
+        inherit (releases.${release}) nixpkgs home-manager;
+      in
       nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = {
@@ -31,6 +46,7 @@
           unstable = nixpkgs-unstable.legacyPackages.${system};
         };
         modules = [
+          home-manager.nixosModules.home-manager
           ./modules/common/nix.nix
           ./modules/common/shell.nix
           ./modules/common/firewall.nix
@@ -82,14 +98,14 @@
         hostname = "raspi-u5mi";
         system = "aarch64-linux";
         mainUser = "miu5";
-        nixpkgs = nixpkgs-pi;
+        release = "25.05";
       };
 
       raspi-5zhd = mkHost {
         hostname = "raspi-5zhd";
         system = "aarch64-linux";
         mainUser = "hd5z";
-        nixpkgs = nixpkgs-pi;
+        release = "25.05";
       };
     };
   };

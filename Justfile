@@ -102,12 +102,14 @@ diff-lock:
         exit "$result"
     fi
 
-# Evaluate the flake and run its checks for the current platform.
+# Evaluate the flake and build local checks; reuse cached results when available.
 check:
     nix --extra-experimental-features 'nix-command flakes' flake check --print-build-logs --no-write-lock-file "path:$PWD"
 
-# Always rerun the reboot and fleet status tests and ShellCheck, showing their output.
+# Rerun the script tests and ShellCheck, even when their result is cached.
 test:
+    nix --extra-experimental-features 'nix-command flakes' build --print-build-logs --no-link --no-write-lock-file --impure --expr \
+      'let flake = builtins.getFlake ("path:" + toString ./.); in flake.checks.${builtins.currentSystem}.comin-reboot'
     nix --extra-experimental-features 'nix-command flakes' build --rebuild --print-build-logs --no-link --no-write-lock-file --impure --expr \
       'let flake = builtins.getFlake ("path:" + toString ./.); in flake.checks.${builtins.currentSystem}.comin-reboot'
 

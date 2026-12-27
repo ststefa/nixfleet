@@ -12,6 +12,12 @@ Each host names its primary administrator with `mainUser`. The [user module](../
 
 Keep human access separate from the host's read-only Git deploy key and its [OpenBao identity](../docs/secrets.md). When rotating an administrator key, verify a second login and sudo access before removing the old key.
 
+## Main user settings
+
+[Home Manager](common/home.nix) manages shared settings for each host's `mainUser`, including [Git configuration](common/git.nix). Each host's selected release determines both Nixpkgs and Home Manager. Keep `home.stateVersion` at its original value when updating Home Manager.
+
+Home Manager replaces existing Git configuration at `~/.gitconfig` and `~/.config/git/config`. Set the user's Git name and email in the Home Manager configuration. Existing files that conflict with other Home Manager-managed files are moved aside with a `.backup` suffix.
+
 ## Package selection
 
 The [shared package list](common/packages.nix) gives hosts a common set of tools. To add a tool on one host, use `environment.systemPackages`. To omit a shared tool, use `nixfleet.common.packages.exclude`. This filters only the shared contribution. A service or another module can still install the same package.

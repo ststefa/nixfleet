@@ -5,7 +5,7 @@ nix_flags=(--extra-experimental-features 'nix-command flakes')
 nix "${nix_flags[@]}" flake update nixpkgs nixpkgs-unstable
 
 # Resolve the root input names because dependencies can have their own nixpkgs node.
-# Keep the Pi base and every other input identical to the checked-out revision.
+# Keep all other release pins and inputs identical to the checked-out revision.
 git show HEAD:flake.lock | jq -e -s '
   def fixed_inputs:
     .nodes[.root].inputs as $inputs

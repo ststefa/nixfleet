@@ -2,6 +2,7 @@
 {
   imports = [
     ./common/firewall.nix
+    ./common/home.nix
     ./common/network.nix
     ./common/nix.nix
     ./common/packages.nix

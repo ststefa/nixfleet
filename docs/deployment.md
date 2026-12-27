@@ -74,4 +74,6 @@ Reconcile the repair with the central repository and publish it. Inspect pending
 
 ## Validation commands
 
-Run `just eval` for all hosts, `just check` for local checks and `just test` to rerun the reboot and status tests. To preview changes, `just diff-lock` shows input updates and `just diff <hostname>` builds the candidate on the target for a package comparison without activation. See the [Justfile](../Justfile) for other commands.
+Run `just eval` to evaluate all hosts and checks without building them. Run `just check` to evaluate the flake and build all checks available on the current platform; Nix can reuse cached results. Run `just test` when you want to rerun the script test suite and see its output, even if its result is cached. It covers reboot decisions, fleet status, secrets handling and ShellCheck, but does not run every check in the flake. If the test result is missing, the first invocation builds it before rerunning it.
+
+To preview changes, `just diff-lock` shows input updates and `just diff <hostname>` builds the candidate on the target for a package comparison without activation. See the [Justfile](../Justfile) for other commands.

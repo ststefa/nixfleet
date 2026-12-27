@@ -23,7 +23,7 @@ The activation method determines what persists. `test` changes the running syste
 ## Decide what to verify
 
 - **Evaluation** checks whether Nix can construct the host configuration. Run `just eval` across the fleet to catch incompatible options and failed assertions.
-- **Tests** exercise the behavior covered by the checks available on the current platform. Run `just check` before publishing. Comin does not run the test suite as part of deployment.
+- **Tests** exercise the behavior covered by the checks available on the current platform. Run `just check` before publishing; Nix may reuse cached results. `just test` reruns the script test suite even when cached, but does not run every flake check. Comin does not run the test suite as part of deployment.
 - **A build** establishes that the candidate can be produced. `just diff <hostname>` builds on the target without activation. An empty package diff can still hide changes to mounts or service settings.
 - **Activation and boot** need live verification. Check the [rollout](deployment.md#follow-a-deployment), then test the affected service or connection. For boot changes, verify the host returns with the intended kernel and mounts.
 
