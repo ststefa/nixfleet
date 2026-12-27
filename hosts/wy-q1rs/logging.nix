@@ -13,7 +13,7 @@ in
   nixfleet.services.caddy = {
     enable = true;
     virtualHosts."osd.heldenzeit.net".extraConfig = ''
-      tls /var/lib/caddy/tls/fullchain.pem /var/lib/caddy/tls/privkey.pem
+      tls /var/lib/caddy/tls/osd.heldenzeit.net/fullchain.pem /var/lib/caddy/tls/osd.heldenzeit.net/privkey.pem
       reverse_proxy 127.0.0.1:5601
     '';
   };
