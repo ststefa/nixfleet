@@ -18,6 +18,8 @@ Keep human access separate from the host's read-only Git deploy key and its [Ope
 
 Home Manager replaces existing Git configuration at `~/.gitconfig` and `~/.config/git/config`. Set the user's Git name and email in the Home Manager configuration. Existing files that conflict with other Home Manager-managed files are moved aside with a `.backup` suffix.
 
+Nix uses XDG directories for user profiles and channels. The main user's obsolete `~/.nix-profile` link is removed during Home Manager activation only if it points to the default profile location and its target is missing. Existing profiles and older channel files are left in place.
+
 ## Package selection
 
 The [shared package list](common/packages.nix) gives hosts a common set of tools. To add a tool on one host, use `environment.systemPackages`. To omit a shared tool, use `nixfleet.common.packages.exclude`. This filters only the shared contribution. A service or another module can still install the same package.

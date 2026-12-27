@@ -1,6 +1,8 @@
 { lib, ... }:
 
 {
+  nix.settings.use-xdg-base-directories = lib.mkDefault true;
+
   nixfleet.common.nix.gc = {
     automatic = lib.mkDefault true;
     dates = lib.mkDefault "04:00";
