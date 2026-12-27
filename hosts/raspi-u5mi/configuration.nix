@@ -10,7 +10,6 @@
       ./boot.nix
       ./network.nix
       ./firewall.nix
-      ../../modules/common/packages.nix
     ];
 # Failing experiment with nonworking firmware in 26.05+mainline kernel
 #hardware.firmware = [

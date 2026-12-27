@@ -10,7 +10,6 @@
       ./boot.nix
       ./network.nix
       ./firewall.nix
-      ../../modules/common/packages.nix
     ];
 
   #nixpkgs.config.allowUnfreePredicate = pkg: true;

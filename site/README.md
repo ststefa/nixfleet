@@ -22,7 +22,7 @@ Nix uses XDG directories for user profiles and channels. The main user's obsolet
 
 ## Package selection
 
-The [shared package list](common/packages.nix) gives hosts a common set of tools. To add a tool on one host, use `environment.systemPackages`. To omit a shared tool, use `nixfleet.common.packages.exclude`. This filters only the shared contribution. A service or another module can still install the same package.
+The [shared package list](common/packages.nix) gives hosts a common set of tools. To add a tool on one host, use `environment.systemPackages` in its configuration. NixOS combines those packages with the shared list and packages contributed by services.
 
 Packages normally come from the host's selected Nixpkgs release. A host can select individual packages from the separately locked unstable input while keeping its base release unchanged. Such packages still follow [automated updates](../docs/deployment.md#automated-nixpkgs-updates).
 

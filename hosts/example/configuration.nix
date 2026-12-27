@@ -5,7 +5,6 @@
     ./boot.nix
     ./network.nix
     ./firewall.nix
-    ../../modules/common/packages.nix
   ];
 
   # Select the installation's initial state version, then keep it on upgrades.
@@ -36,14 +35,8 @@
   # '';
   # nixfleet.common.shell.loginShellInit = "umask 027";
 
-  # Add packages normally; exclude only from the shared fleet package set.
+  # Host packages are added to the shared site and service packages.
   # environment.systemPackages = [ pkgs.hello ];
-  # nixfleet.common.packages.exclude = [ pkgs.age pkgs.vim ];
-  # Or keep the complete common set:
-  # nixfleet.common.packages.exclude = [ ];
-  # Replace a common package with another pinned version:
-  # nixfleet.common.packages.exclude = [ pkgs.git ];
-  # environment.systemPackages = [ unstable.git ];
 
   # Additional Nix features merge with the shared nix-command/flakes list.
   # nix.settings.experimental-features = [ "ca-derivations" ];

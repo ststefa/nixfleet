@@ -5,7 +5,6 @@
     ./boot.nix
     ./network.nix
     ./firewall.nix
-    ../../modules/common/packages.nix
     ./disk-config.nix
     ./data-disk.nix
     ./logging.nix

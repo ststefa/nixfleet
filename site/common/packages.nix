@@ -1,7 +1,7 @@
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 
 {
-  nixfleet.common.packages.include = lib.mkDefault (with pkgs; [
+  environment.systemPackages = with pkgs; [
     acl
     age
     at
@@ -65,5 +65,5 @@
     yq
     zip
     zstd
-  ]);
+  ];
 }
