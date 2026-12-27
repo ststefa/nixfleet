@@ -4,7 +4,7 @@ Start with the narrowest scope that matches the change. A different interface on
 
 ## Host configuration
 
-The [flake](../flake.nix) registers each host explicitly. Its `default.nix` selects local files. Choose boot and network profiles independently so machines can share network settings without sharing a disk layout or bootloader.
+The [flake](../flake.nix) registers each host explicitly. Its `configuration.nix` selects local files. Choose boot and network profiles independently so machines can share network settings without sharing a disk layout or bootloader.
 
 ## Roles and site defaults
 
@@ -20,6 +20,6 @@ For lists, NixOS first selects the winning priority and then combines contributi
 
 Start with the native NixOS option when it already expresses the choice. Add an alias if the same setting belongs in the fleet namespace. Both paths configure one value and share its merge rules.
 
-A service module can hide differences between NixOS releases, as [Atuin](atuin.md) does. For components that coordinate multiple services, see [how to develop a role](../modules/README.md#develop-a-new-role).
+A service module can hide differences between NixOS releases, as [Atuin](services.md#atuin-shell-history) does. For components that coordinate multiple services, see [how to develop a role](../modules/README.md#develop-a-new-role).
 
 See the [configuration guide](options.md) for examples and inspection commands.

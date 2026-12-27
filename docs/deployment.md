@@ -1,6 +1,6 @@
 # Deployment and recovery
 
-Comin polls Git at the interval set in the [site policy](../site/services/comin.nix). Each host builds its own configuration and activates `main` with `switch`, which also selects the next boot generation. By default a successful kernel change triggers an [automatic reboot](reboots.md). See [installation and enrollment](installation.md) for the initial handover.
+Comin polls Git at the interval set in the [site policy](../site/services/comin.nix). Each host builds its own configuration and activates `main` with `switch`, which also selects the next boot generation. By default a successful kernel change triggers an [automatic reboot](#automatic-reboots). See [installation and enrollment](installation.md) for the initial handover.
 
 See [the system lifecycle](lifecycle.md) for the differences between a successful build, a live activation and a verified boot.
 
@@ -77,3 +77,25 @@ Reconcile the repair with the central repository and publish it. Inspect pending
 Run `just eval` to evaluate all hosts and checks without building them. Run `just check` to evaluate the flake and build all checks available on the current platform; Nix can reuse cached results. Run `just test` when you want to rerun the script test suite and see its output, even if its result is cached. It covers reboot decisions, fleet status, secrets handling and ShellCheck, but does not run every check in the flake. If the test result is missing, the first invocation builds it before rerunning it.
 
 To preview changes, `just diff-lock` shows input updates and `just diff <hostname>` builds the candidate on the target for a package comparison without activation. See the [Justfile](../Justfile) for other commands.
+
+## Automatic reboots
+
+After a successful `switch`, the fleet checks whether the deployed kernel differs from the booted kernel. The default is to reboot immediately when required. An unchanged kernel can still require a manual reboot for changes such as kernel command-line arguments.
+
+A `boot` deployment can require a restart to activate its prepared generation. A temporary `test` activation never triggers one. The check skips paused or unsuccessful deployments and protects a different manually activated system.
+
+### Choose a maintenance time
+
+Set a host's local check time in its configuration. Stagger machines that provide the same service.
+
+```nix
+nixfleet.services.comin.reboot.at = "*-*-* 04:00:00";
+```
+
+A missed check waits for the next scheduled time. Set `at = null;` for immediate checks or `nixfleet.services.comin.reboot.enable = false;` to manage reboots manually.
+
+### Verify a reboot
+
+Check `just status` and confirm the running kernel with `uname -r`. On the host, inspect `sudo journalctl -u comin-reboot.service` for the decision. The service runs once per check and normally appears inactive afterwards. Only scheduled checks have a timer.
+
+See the [reboot policy](../modules/services/comin-reboot.nix) for the implementation.

@@ -10,9 +10,9 @@ Nixfleet manages a fleet of NixOS machines from one Git repository. Each host pu
 
 **Roles make server software reusable.** A [role](modules/README.md) brings together the services and infrastructure a component needs. Hosts opt in and the site supplies shared settings. For example, the site defines the logging endpoint, `wy-q1rs` runs the server and `wy-elo2` forwards its journal.
 
-**Each host deploys independently.** Pushing to `main` makes a revision available to all hosts. Each host can be building, running the new system or still offline. A kernel change normally triggers an automatic [reboot](docs/reboots.md) after activation.
+**Each host deploys independently.** Pushing to `main` makes a revision available to all hosts. Each host can be building, running the new system or still offline. A kernel change normally triggers an automatic [reboot](docs/deployment.md#automatic-reboots) after activation.
 
-**Hosts can run different NixOS releases.** Each host can use the default Nixpkgs input or select a separate revision for compatibility. The [Forgejo workflow](.forgejo/workflows/update-nixpkgs.yaml) updates the shared stable and unstable inputs. For example, the [Raspberry Pi hosts](docs/raspberry-pi-5.md) stay on NixOS 25.05 while other hosts follow the shared stable input.
+**Hosts can run different NixOS releases.** Each host can use the default Nixpkgs input or select a separate revision for compatibility. The [Forgejo workflow](.forgejo/workflows/update-nixpkgs.yaml) updates the shared stable and unstable inputs. For example, the [Raspberry Pi hosts](docs/storage.md#keeping-a-compatible-nixos-release-on-raspberry-pi) stay on NixOS 25.05 while other hosts follow the shared stable input.
 1^
 **The fleet and its options are discoverable.** The flake exposes the hosts, roles and services in the fleet. Each host’s NixOS release and modules determine which options you can configure.
 
@@ -65,5 +65,5 @@ Plain `just status` targets your local `HEAD`, which can lag behind automated up
 | --- | --- |
 | Check a rollout or roll back | [Deployment and recovery](docs/deployment.md) · [Troubleshooting](docs/troubleshooting.md) |
 | Change host settings | [Configuration guide](docs/options.md) · [Network and firewall](docs/network.md) |
-| Change boot or storage | [Boot profiles](docs/boot.md) · [Additional disks](docs/additional-disks.md) · [Boot-critical SSD](docs/wy-elo2.md) · [Optional data SSD](docs/wy-q1rs.md) |
-| Operate services | [Secrets](docs/secrets.md) · [Logging](docs/opensearch.md) · [Monitoring](docs/collectd.md) · [Shell](docs/shell.md) · [Atuin](docs/atuin.md) |
+| Change boot or storage | [Boot and storage](docs/storage.md) |
+| Operate services | [Service and shell configuration](docs/services.md) · [Logging](docs/opensearch.md) · [Secrets](docs/secrets.md) |

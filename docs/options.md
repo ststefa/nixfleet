@@ -48,7 +48,7 @@ In [the OpenSSH module](../modules/services/openssh.nix), follow `lib.mkAliasOpt
 rg 'mkAliasOptionModule|mkOption|mkEnableOption' modules/services/openssh.nix
 ```
 
-A shared interface can also hide release differences. For example, [Atuin](atuin.md) declares its own options and selects the implementation for the host's NixOS release.
+A shared interface can also hide release differences. For example, [Atuin](services.md#atuin-shell-history) declares its own options and selects the implementation for the host's NixOS release.
 
 ## Inspect effective values
 
@@ -65,6 +65,6 @@ The first two commands read the same switch. Use `just compare services.openssh.
 ## Choose a guide
 
 - [Host and site overrides](module-options.md) explain how defaults and aliases merge.
-- [Boot](boot.md), [network and firewall](network.md) cover hardware profiles and access.
-- [Deployment](deployment.md), [reboots](reboots.md) and [secrets](secrets.md) cover activation and credentials.
-- [Shell](shell.md), [Atuin](atuin.md), [collectd](collectd.md) and [logging](opensearch.md) cover service configuration.
+- [Boot](storage.md#boot-profiles), [network and firewall](network.md) cover hardware profiles and access.
+- [Deployment](deployment.md), [reboots](deployment.md#automatic-reboots) and [secrets](secrets.md) cover activation and credentials.
+- [Shell](services.md#shell-settings), [Atuin](services.md#atuin-shell-history), [collectd](services.md#monitoring-with-collectd) and [logging](opensearch.md) cover service configuration.

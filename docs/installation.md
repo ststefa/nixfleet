@@ -10,7 +10,7 @@ Choose the starting point that matches the machine. Both paths finish with the s
 
 ## Install from scratch
 
-This example uses an x86_64 machine with UEFI, wired DHCP and one unencrypted system disk. For other hardware, choose compatible installation media, [boot](boot.md) and [network](network.md) profiles. Check the [Raspberry Pi firmware requirements](raspberry-pi-5.md) before adapting this procedure to a board.
+This example uses an x86_64 machine with UEFI, wired DHCP and one unencrypted system disk. For other hardware, choose compatible installation media, [boot](storage.md#boot-profiles) and [network](network.md) profiles. Check the [Raspberry Pi firmware requirements](storage.md#keeping-a-compatible-nixos-release-on-raspberry-pi) before adapting this procedure to a board.
 
 Use a workstation with Git, SSH, Nix and Just. Start with a current checkout of the fleet repository. Replace `my-host`, `admin` and the example addresses throughout. Keep console access until the installed machine accepts a second SSH login.
 
@@ -78,7 +78,7 @@ ssh -o UserKnownHostsFile="$live_keys" "$live" \
 
 Inspect the generated file. Keep the actual hardware and initrd settings. Disko will supply the filesystem mounts. Review the copied `network.nix` against the recorded interface and set `system.stateVersion` in `configuration.nix` to the NixOS release being installed from the flake. The ISO version can differ. The standard profile matches `enp1s0` by default. See the [interface override](../hosts/example/network.nix) if your interface has another name.
 
-Create `hosts/my-host/disk-config.nix` with the verified disk identifier. This layout gives the EFI partition 1 GiB and uses the rest for the root filesystem. Keep [additional disks](additional-disks.md) separate.
+Create `hosts/my-host/disk-config.nix` with the verified disk identifier. This layout gives the EFI partition 1 GiB and uses the rest for the root filesystem. Keep [additional disks](storage.md#add-a-data-disk) separate.
 
 ```nix
 {
@@ -220,6 +220,6 @@ Reboot in a maintenance window. Verify SSH, mounts, required services and the bo
 
 ### Enable normal operation
 
-Remove the two temporary overrides in the host's `default.nix` to adopt the site's [activation and reboot policies](lifecycle.md#choose-when-changes-take-effect). Run `just eval`, review and publish the change. Approve this transition under the still-active manual policy. Verify the new revision and any required reboot before enabling additional roles.
+Remove the two temporary overrides in the host's `configuration.nix` to adopt the site's [activation and reboot policies](lifecycle.md#choose-when-changes-take-effect). Run `just eval`, review and publish the change. Approve this transition under the still-active manual policy. Verify the new revision and any required reboot before enabling additional roles.
 
 Further reading includes the [NixOS installation manual](https://nixos.org/manual/nixos/stable/#ch-installation) and the [Disko quick start](https://github.com/nix-community/disko/blob/master/docs/quickstart.md).

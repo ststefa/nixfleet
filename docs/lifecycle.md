@@ -18,7 +18,7 @@ For example, a kernel update can show `applied` while the old kernel is still ru
 
 Comin normally activates a successful build immediately. A host can instead wait for manual approval or accept automatically after a delay. A delay gives an operator time to intervene. Choose manual approval when the change must wait for an explicit decision. See the [host examples](../hosts/example/configuration.nix).
 
-The activation method determines what persists. `test` changes the running system until the next activation or reboot. `boot` prepares the next startup while leaving the running system alone. `switch` changes both. [Reboot policy](reboots.md) controls when a required restart happens. Scheduling a reboot for the night still allows a daytime switch to restart services.
+The activation method determines what persists. `test` changes the running system until the next activation or reboot. `boot` prepares the next startup while leaving the running system alone. `switch` changes both. [Reboot policy](deployment.md#automatic-reboots) controls when a required restart happens. Scheduling a reboot for the night still allows a daytime switch to restart services.
 
 ## Decide what to verify
 

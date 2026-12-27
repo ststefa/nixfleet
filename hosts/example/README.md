@@ -13,7 +13,7 @@ cp -R hosts/example hosts/my-host
 scp my-host:/etc/nixos/hardware-configuration.nix hosts/my-host/hardware-configuration.nix
 ```
 
-Carry over separate mount definitions, bootloader settings and required local services. If the machine already uses Disko, retain its existing disk modules and imports. Choose [boot](../../docs/boot.md) and [network](../../docs/network.md) profiles independently. Review the [site defaults](../../site/README.md), especially SSH keys, sudo and firewall access.
+Carry over separate mount definitions, bootloader settings and required local services. If the machine already uses Disko, retain its existing disk modules and imports. Choose [boot](../../docs/storage.md#boot-profiles) and [network](../../docs/network.md) profiles independently. Review the [site defaults](../../site/README.md), especially SSH keys, sudo and firewall access.
 
 ## Register and publish
 
@@ -27,7 +27,7 @@ my-host = mkHost {
 };
 ```
 
-Choose the architecture with `system` and the NixOS release with `release`. Omit `release` to use the site default. For example, the [Raspberry Pi hosts](../../docs/raspberry-pi-5.md) use `system = "aarch64-linux";` and `release = "25.05";` to retain a compatible release. The release selects matching Nixpkgs and Home Manager inputs; add another pair in `flake.nix` when a different release is needed. Keep the installed `system.stateVersion` when changing releases.
+Choose the architecture with `system` and the NixOS release with `release`. Omit `release` to use the site default. For example, the [Raspberry Pi hosts](../../docs/storage.md#keeping-a-compatible-nixos-release-on-raspberry-pi) use `system = "aarch64-linux";` and `release = "25.05";` to retain a compatible release. The release selects matching Nixpkgs and Home Manager inputs; add another pair in `flake.nix` when a different release is needed. Keep the installed `system.stateVersion` when changing releases.
 
 Keep credentials outside Git and provision any required [secrets](../../docs/secrets.md) separately.
 

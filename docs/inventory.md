@@ -34,7 +34,7 @@ A path that exists on only some releases appears as `<missing>` on the others. A
 - `just inputs` shows direct lockfile inputs. Age counts UTC calendar days since the locked revision's modification date. A fixed revision appears as `pinned`.
 - `just firewall wy-q1rs` shows named allowances, native port and range declarations, and trusted interfaces. Check the [live firewall](network.md#firewall-ownership) for custom rules and actual reachability.
 - `just secrets wy-q1rs` lists only managed secret names and destination paths. It never reads credentials or contacts OpenBao.
-- `just disks wy-elo2` shows configured filesystem mounts, including bind mounts, and any Disko device declarations. Verify physical devices on the host before [storage changes](additional-disks.md).
+- `just disks wy-elo2` shows configured filesystem mounts, including bind mounts, and any Disko device declarations. Verify physical devices on the host before [storage changes](storage.md#add-a-data-disk).
 - `just packages raspi-u5mi` lists package names from `environment.systemPackages`. Dependencies and user profiles are outside this list.
 
 ## Use the results in scripts

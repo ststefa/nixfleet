@@ -20,4 +20,4 @@ A short interruption can occur while Comin restarts. If it persists, check `syst
 
 Compare `readlink -f /run/current-system` with `readlink -f /nix/var/nix/profiles/system-profiles/comin`. An interrupted switch can leave the profile pointing at a prepared generation while the previous system still runs.
 
-Verify the intended generation before any manual activation. Follow the [recovery procedure](deployment.md#local-emergency-changes-without-git) if the state is uncertain. After recovery, check the deployed revision, running system and [boot status](reboots.md) separately.
+Verify the intended generation before any manual activation. Follow the [recovery procedure](deployment.md#local-emergency-changes-without-git) if the state is uncertain. After recovery, check the deployed revision, running system and [boot status](deployment.md#automatic-reboots) separately.
