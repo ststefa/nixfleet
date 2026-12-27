@@ -23,8 +23,6 @@ in
   systemd.tmpfiles.rules = [
     "d /var/lib/caddy 0751 caddy caddy -"
     "d /var/lib/caddy/tls 2750 rsq1 caddy -"
-    "z /var/lib/caddy/tls/fullchain.pem 0640 rsq1 caddy -"
-    "z /var/lib/caddy/tls/privkey.pem 0640 rsq1 caddy -"
   ];
 
   # Certbot on apume distributes certificates through the administrator account.
