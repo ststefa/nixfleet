@@ -56,7 +56,6 @@
   #  };
   #};
 
-  nixfleet.roles.opensearch.client.enable = true;
 
   system.stateVersion = "25.05";
 

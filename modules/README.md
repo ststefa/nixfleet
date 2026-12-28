@@ -61,12 +61,12 @@ For independent checks, create small NixOS configurations with example site valu
 
 ## OpenSearch as a reference
 
-To follow one setting through the system, start with the client host.
+To follow one setting through the system, start with the site default for client hosts:
 
 ```nix
-nixfleet.roles.opensearch.client.enable = true;
+nixfleet.roles.opensearch.client.enable = lib.mkDefault (!config.nixfleet.roles.opensearch.server.enable);
 ```
 
-The [site](../site/roles/opensearch.nix) supplies the collector endpoint. The [client module](roles/opensearch/client.nix) configures Vector to forward the local journal there. The [server module](roles/opensearch/server.nix) composes storage, search, ingestion and Dashboards. It already collects its own journal, so the role rejects enabling the client on the same host.
+The [site](../site/roles/opensearch.nix) supplies this default and the collector endpoint; hosts can override it. The [client module](roles/opensearch/client.nix) configures Vector to forward the local journal there. The [server module](roles/opensearch/server.nix) composes storage, search, ingestion and Dashboards. It already collects its own journal, so the role rejects enabling the client on the same host.
 
 The [role tests](roles/opensearch/tests/default.nix) exercise both configurations using example endpoints and credentials. This keeps the tests independent of the deployed machines. See the [operating guide](../docs/opensearch.md) for running the service.

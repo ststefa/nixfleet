@@ -12,7 +12,7 @@ On a fresh backend, create these index patterns with `@timestamp` as the time fi
 
 ## Connect a host
 
-Enable `nixfleet.roles.opensearch.client.enable = true;` in the host configuration. The [site policy](../site/roles/opensearch.nix) supplies the endpoint. The server also accepts Syslog. Keep ingestion on a trusted network because these inputs use plaintext without client authentication.
+The [site policy](../site/roles/opensearch.nix) enables the client by default on hosts without the server role and supplies the endpoint. To opt out on a host, set `nixfleet.roles.opensearch.client.enable = false;`. The server also accepts Syslog. Keep ingestion on a trusted network because these inputs use plaintext without client authentication.
 
 Journal retention and local buffering help bridge outages. Full disks, expired journals and rejected events can still cause loss. Replays can create duplicates.
 

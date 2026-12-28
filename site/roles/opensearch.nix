@@ -1,9 +1,11 @@
 { config, lib, options, ... }:
 
-# Shared Home-RZ parameters. Hosts enable roles and override values as needed.
+# Shared Home-RZ defaults. Hosts can override values as needed.
 {
   config = {
     nixfleet.roles.opensearch = {
+      # The server collects its own journal; other hosts forward theirs by default.
+      client.enable = lib.mkDefault (!config.nixfleet.roles.opensearch.server.enable);
       client.endpoint = lib.mkDefault "osd.heldenzeit.net:6000";
       server = {
         clusterName = lib.mkDefault "nixfleet-logs";
