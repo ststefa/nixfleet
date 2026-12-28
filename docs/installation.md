@@ -131,7 +131,11 @@ nixfleet.services.comin.deployConfirmer.mode = "manual";
 nixfleet.services.comin.reboot.enable = false;
 ```
 
-On **`tux-terminal`**, check that the selected administrator’s public key is authorized. Defer services that require credentials until the host can retrieve them. Follow [Register and publish](../hosts/example/README.md#register-and-publish) through the Git push, substituting `servus` for that guide's `my-host`. The overrides above are already in place. Continue only after a successful push.
+On **`tux-terminal`**, check that the selected administrator's public key is authorized on the installed host. This key is for your later SSH login to `servus`; it is separate from the key Comin will use to access the Git server.
+
+Next, commit the host configuration on **`tux-terminal`** and use your existing Git server credentials to push it. Follow [Register and publish](../hosts/example/README.md#register-and-publish), substituting `servus` for that guide's `my-host`. The overrides above are already in place. A push to `main` is also visible to existing fleet hosts. Continue only after reviewing the commit and a successful push.
+
+**`servus` does not need its own Git server credentials yet.** The next step transfers the committed files from `tux-terminal` to the live system. After the installed host first boots, Comin creates a separate SSH key on `servus`; register its public key for read-only access to the repository during [commissioning](#authorize-git-and-provision-secrets). Keep the private key on the host. Defer other services that require credentials until the host can retrieve them.
 
 ### 4. Transfer the published revision
 
@@ -207,7 +211,7 @@ sudo cat /var/lib/comin/ssh/id_ed25519.pub
 
 ### Authorize Git and provision secrets
 
-From **`tux-terminal`**, open the fleet repository's Forgejo settings and add the public key displayed by `servus` as a **read-only deploy key** named for this host. Leave the private key on `servus`. Verify the Git server's SSH host key against the [site policy](../site/services/comin.nix).
+From **`tux-terminal`**, register the public key displayed by `servus` on the Git server for read-only access to the fleet repository, for example as a **read-only deploy key** named for this host. Comin generated this key on the installed host; it is not the administrator login key or your personal Git server key. Leave its private key on `servus`. Verify the Git server's SSH host key against the [site policy](../site/services/comin.nix).
 
 From **`tux-terminal`**, [provision `servus`'s OpenBao AppRole](secrets.md#provision-the-host-identity). On **`servus`**, confirm that required files exist and their consumers can read them. Keep wired access until any Wi-Fi credentials have been delivered.
 
