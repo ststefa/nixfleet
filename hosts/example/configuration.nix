@@ -3,6 +3,7 @@
 {
   imports = [
     ./boot.nix
+    ./hardware-configuration.nix
     ./network.nix
     ./firewall.nix
   ];

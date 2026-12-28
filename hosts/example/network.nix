@@ -24,7 +24,9 @@
   #   address = [ "192.0.2.10/24" ];
   # };
 
-  # Match another Ethernet interface without adding a competing network unit.
+  # Override the standard profile's existing enp1s0 network entry.
+  # The entry keeps its name; matchConfig.Name selects the actual interface.
+  # Here it applies to enp2s0 without creating a competing network unit.
   # systemd.network.networks.enp1s0.matchConfig.Name = "enp2s0";
 
   # Raspberry profile alternatives; use only with the profile selected above.

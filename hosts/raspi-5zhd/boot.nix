@@ -1,7 +1,6 @@
 {
   imports = [
     ../../modules/boot/raspberry.nix
-    ./hardware-configuration.nix
   ];
 
   boot.kernelParams = [

@@ -3,7 +3,6 @@
 {
   imports = [
     ../../modules/boot/standard.nix
-    ./hardware-configuration.nix
     # For the existing Pi UEFI/ACPI setup, replace the profile import above:
     # ../../modules/boot/raspberry.nix
   ];

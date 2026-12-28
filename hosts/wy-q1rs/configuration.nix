@@ -4,6 +4,7 @@
   imports = [
     inputs.disko.nixosModules.disko
     ./boot.nix
+    ./hardware-configuration.nix
     ./network.nix
     ./firewall.nix
     ./disk-config.nix

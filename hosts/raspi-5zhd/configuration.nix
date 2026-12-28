@@ -6,8 +6,8 @@
 
 {
   imports =
-    [ # Boot imports the profile and the hardware scan.
-      ./boot.nix
+    [ ./boot.nix
+      ./hardware-configuration.nix
       ./network.nix
       ./firewall.nix
     ];

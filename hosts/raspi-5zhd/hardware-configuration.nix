@@ -8,7 +8,8 @@
     [ (modulesPath + "/installer/scan/not-detected.nix")
     ];
 
-  boot.initrd.availableKernelModules = [ "uas" ];
+  # Preserve the hardware modules before the shared Raspberry profile modules.
+  boot.initrd.availableKernelModules = lib.mkBefore [ "uas" ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ ];
   boot.extraModulePackages = [ ];
