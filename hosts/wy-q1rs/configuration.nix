@@ -6,7 +6,6 @@
     ./boot.nix
     ./hardware-configuration.nix
     ./network.nix
-    ./firewall.nix
     ./disk-config.nix
     ./data-disk.nix
     ./logging.nix
