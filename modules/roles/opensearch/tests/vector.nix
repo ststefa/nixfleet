@@ -1,5 +1,60 @@
 [
   {
+    name = "Caddy request hosts are available as a dedicated filter field";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _SYSTEMD_UNIT = "caddy.service";
+        message = ''{"logger":"http.log.access","request":{"host":"Example.org:443"}}'';
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.caddy.vhost, "example.org")
+        assert_eq!(.caddy.log_type, "access")
+        assert_eq!(.application.request.host, "Example.org:443")
+      ''; }];
+    }];
+  }
+  {
+    name = "Caddy errors without a request host use the service fallback";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _SYSTEMD_UNIT = "caddy.service";
+        message = ''{"level":"error","logger":"tls","msg":"certificate error"}'';
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.caddy.log_type, "error")
+        assert_eq!(.caddy.vhost, "caddy")
+      ''; }];
+    }];
+  }
+  {
+    name = "Caddy HTTP errors are distinguished from access logs";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _SYSTEMD_UNIT = "caddy.service";
+        message = ''{"level":"error","logger":"http.log.error","request":{"host":"example.org"}}'';
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.caddy.log_type, "error")
+        assert_eq!(.caddy.vhost, "example.org")
+      ''; }];
+    }];
+  }
+  {
     name = "JSON is structured without overwriting the journal hostname";
     inputs = [{
       insert_at = "normalize";

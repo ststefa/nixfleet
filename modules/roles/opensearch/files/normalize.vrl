@@ -16,12 +16,27 @@ identifier = string(raw.SYSLOG_IDENTIFIER) ?? string(raw.appname) ?? ""
 if identifier != "" { .process = {"name": identifier} }
 priority, priority_error = to_int(raw.PRIORITY)
 if raw.PRIORITY != null && priority_error == null { .log = {"syslog": {"severity": {"code": priority}}} }
+if unit == "caddy.service" { .caddy = {"vhost": "caddy"} }
 
 # Application fields never overwrite trusted journal metadata.
 if starts_with(strip_whitespace(message), "{") {
   application, json_error = parse_json(message)
   if json_error == null && is_object(application) {
     .application = application
+    if unit == "caddy.service" {
+      logger = string(application.logger) ?? ""
+      level = downcase(string(application.level) ?? "")
+      if logger == "http.log.access" || starts_with(logger, "http.log.access.") {
+        .caddy.log_type = "access"
+      } else if logger == "http.log.error" || starts_with(logger, "http.log.error.") || level == "error" {
+        .caddy.log_type = "error"
+      }
+      request_host = string(application.request.host) ?? ""
+      if request_host != "" {
+        if match(request_host, r'^[^:]+:\d+$') { request_host = replace(request_host, r':\d+$', "") }
+        .caddy.vhost = downcase(request_host)
+      }
+    }
   } else {
     .error = {"message": "Message starts with JSON but is not a valid JSON object"}
   }

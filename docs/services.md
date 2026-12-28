@@ -28,6 +28,8 @@ When metrics disappear, check `systemctl status collectd` and test the endpoint 
 
 Enable `nixfleet.services.caddy.enable` on a host to serve HTTP applications through Caddy. The integration uses the native `services.caddy` options and opens TCP ports 80 and 443 through the shared HTTP firewall rule.
 
+Virtual hosts write JSON access logs to the system journal by default. The OpenSearch client forwards them alongside other journal entries; the OpenSearch server also collects its own journal. In Dashboards, filter by `caddy.vhost: "app.example.org"` and `caddy.log_type: "access"` or `caddy.log_type: "error"`. The host field contains the requested host in lowercase without its port; aliases remain distinct. Caddy events without a request host use `caddy` as the host. A failed request can produce both an access event and an error event. Override a virtual host's native `logFormat` option to use a different destination.
+
 Define a virtual host for each public name. For example, with externally provisioned certificate files:
 
 ```nix

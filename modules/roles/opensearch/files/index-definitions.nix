@@ -28,6 +28,8 @@ let
         error.type = "text";
       };
       application.type = "flat_object";
+      caddy.properties.vhost.type = "keyword";
+      caddy.properties.log_type.type = "keyword";
       journal = { type = "object"; enabled = false; };
       error.properties.message.type = "text";
     };
