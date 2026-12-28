@@ -27,7 +27,7 @@ On **`tux-terminal`**, download the [NixOS minimal ISO](https://nixos.org/downlo
 
 ```sh
 iso="$HOME/Downloads/nixos-minimal.iso"
-shasum -a 256 "$iso"
+sha256sum "$iso"
 ```
 
 **Writing the image erases the entire USB drive.** Compare the device list before and after inserting it. Verify the size and model and select the whole removable device. Replace the placeholders only after identifying the stick.
@@ -145,48 +145,68 @@ On **`tux-terminal`**, use the same shell as in step 3 so that `live` and `live_
 git rev-parse HEAD
 archive=$(mktemp)
 git archive --format=tar.gz -o "$archive" HEAD
-if command -v sha256sum >/dev/null; then sha256sum "$archive"; else shasum -a 256 "$archive"; fi
-scp -o UserKnownHostsFile="$live_keys" "$archive" "$live:servus.tar.gz"
+sha256sum "$archive"
+scp -o UserKnownHostsFile="$live_keys" "$archive" "$live:nixfleet.tar.gz"
 ssh -o UserKnownHostsFile="$live_keys" "$live"
 ```
 
-In the **SSH session on `servus`'s live system**, compare `sha256sum servus.tar.gz` with the digest recorded on `tux-terminal`. Continue only on a match. Run the following in that same SSH session:
+In the **SSH session on `servus`'s live system**, compare `sha256sum nixfleet.tar.gz` with the digest recorded on `tux-terminal`. Continue only on a match. Run the following in that same SSH session:
 
 ```sh
-mkdir ~/nixfleet-install && tar -xzf servus.tar.gz -C ~/nixfleet-install
+host=servus
+mkdir ~/nixfleet-install && tar -xzf nixfleet.tar.gz -C ~/nixfleet-install
 cd ~/nixfleet-install
-cat hosts/servus/disk-config.nix
+cat hosts/${host}/disk-config.nix
 ```
 
-### 5. Inspect and initialize the system disk
+### 5. Inspect and initialize the disks
 
-Continue in the **SSH session on `servus`'s live system**, from `~/nixfleet-install`. Run the locked Disko tool against the single disk file. The dry run builds the script and prints its path without executing it.
+Continue in the **SSH session on `servus`'s live system**, from `~/nixfleet-install`. Disko can use the host's NixOS configuration to combine its imported disk definitions in one plan. Review every Disko file imported by `hosts/${host}/configuration.nix`; the plan includes all disks declared by the host, including additional disks.
+
+Disko does not automatically mount filesystems declared separately through NixOS `fileSystems` during installation. A host may therefore need Disko mount hooks for additional mounts, such as bind mounts from a data disk. For an example, see the hooks and `fileSystems` declarations in [wy-lsv6's data disk configuration](../hosts/wy-lsv6/data-disk.nix) and its [storage guide](../hosts/wy-lsv6/storage.md). Review the generated mount script and verify the resulting mounts before installing.
+
+First generate and inspect the scripts for `destroy` and `format,mount`. Each successful dry run prints the path to its generated script on the last line of standard output; it does not run the script.
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run \
   --inputs-from "path:$PWD" disko -- \
-  --mode destroy,format,mount --dry-run ./hosts/servus/disk-config.nix
+  --mode destroy --dry-run --flake "path:$PWD#${host}"
+sudo nix --extra-experimental-features 'nix-command flakes' run \
+  --inputs-from "path:$PWD" disko -- \
+  --mode format,mount --dry-run --flake "path:$PWD#${host}"
 ```
 
-On **`servus`'s live system**, read the printed script. Resolve the configured device with `readlink -f` and repeat `lsblk` from step 2. Stop unless the only target is the verified, unused system disk and `/mnt` is free.
+Review both scripts without running them and compare every target with the actual hardware. Resolve each configured device with `readlink -f` and repeat `lsblk` from step 2. Stop unless all targets are verified disks intended for initialization and `/mnt` is free. If any included disk contains data to preserve, do not run the commands; use a separately reviewed plan instead. See [additional disks](storage.md#add-a-data-disk).
 
-**The next command runs on `servus` and destroys the existing partition table and filesystems on its selected disk. Run it once for a fresh installation.**
+**The following `destroy` command erases the existing partition tables on all selected disks. It also recursively unmounts filesystems under `/mnt`, including mounts from other disks. Run it only after verifying the complete plan and accepting data destruction.**
+
+First destroy the selected disks:
 
 ```sh
 sudo nix --extra-experimental-features 'nix-command flakes' run \
   --inputs-from "path:$PWD" disko -- \
-  --mode destroy,format,mount ./hosts/servus/disk-config.nix
+  --mode destroy --flake "path:$PWD#${host}"
 ```
 
-Verify `findmnt /mnt` and `findmnt /mnt/boot` against `lsblk -f`. Expect ext4 and vfat on the intended disk. If installation fails later, fix the failure and reuse the mounts. After restarting the live environment, restore the reviewed source and use only `--mode mount` for the existing layout.
+Only after `destroy` succeeds, create the partition tables and filesystems and mount the declared filesystems in dependency order:
+
+```sh
+sudo nix --extra-experimental-features 'nix-command flakes' run \
+  --inputs-from "path:$PWD" disko -- \
+  --mode format,mount --flake "path:$PWD#${host}"
+```
+
+Verify `findmnt /mnt` and `findmnt /mnt/boot` against `lsblk -f`. Expect ext4 and vfat on the intended system disk. Ensure all other filesystems required by the host are mounted under `/mnt`. If installation fails later, fix the failure and reuse the mounts. After restarting the live environment, restore the reviewed source and use only `--mode mount` with the same flake for the existing layout.
 
 ### 6. Install and boot
 
 From the same directory in the **SSH session on `servus`'s live system**, install the host directly from the flake. Set the installed root password when prompted and keep it available for console recovery.
 
 ```sh
-sudo nixos-install --flake "path:$PWD#servus"
+sudo nixos-install --flake "path:$PWD#${host}"
 ```
+
+You'll be prompted to set a password for the root account in the installation process.
 
 Only after a successful installation, run `sudo poweroff` on **`servus`**, remove its USB drive and start it from its system disk. At **`servus`'s installed console**, log in as root and run `ip -br address` and `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` to verify its address and new SSH host key fingerprint. On **`tux-terminal`**, configure the SSH alias `servus` with that installed address and administrator `admin`, then run `ssh servus` and verify the new fingerprint against the console. The fleet commands use this alias. The old live SSH session has ended.
 

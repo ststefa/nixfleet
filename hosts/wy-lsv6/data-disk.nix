@@ -20,9 +20,27 @@ in
           type = "filesystem";
           format = "ext4";
           mountpoint = storageMount;
+          # Bind mounts belong under the installation root, not the live system.
+          preMountHook = ''
+            if [ "${mountRoot}" = "/" ] || ! mountpoint -q "${mountRoot}"; then
+              echo "Mount the installation root at ${mountRoot} before mounting the data disk" >&2
+              exit 1
+            fi
+          '';
           postMountHook = ''
-            mkdir -p "${mountRoot}${storageMount}/nix" "${mountRoot}${storageMount}/var" \
-              "${mountRoot}${storageMount}/home" "${mountRoot}${storageMount}/data"
+            for directory in nix var home data; do
+              source="${mountRoot}${storageMount}/$directory"
+              target="${mountRoot}/$directory"
+              mkdir -p "$source" "$target"
+              if mountpoint -q "$target"; then
+                if ! [ "$source" -ef "$target" ]; then
+                  echo "Unexpected mount at $target; refusing to replace it" >&2
+                  exit 1
+                fi
+              else
+                mount --bind "$source" "$target"
+              fi
+            done
           '';
         };
       };

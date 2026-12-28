@@ -11,14 +11,9 @@
     ./logging.nix
   ];
 
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICLanTloniTsL7Q6O4y6YKfdhYACjoEuQvANDaCdxRdp steinert@hudson.heldenzeit.net"
-  ];
-
   # Keep the OS on stable while using the existing newer Atuin pin.
   nixfleet.services.atuin.package = unstable.atuin;
 
+  # Select the installation's initial state version, then keep it on upgrades.
   system.stateVersion = "26.05";
-
-  # comin manages system-generation retention.
 }

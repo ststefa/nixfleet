@@ -52,7 +52,7 @@ The commands refuse to overwrite existing files. If provisioning fails, check fo
 
 ## Verify and rotate
 
-Check `sudo systemctl status nixfleet-secrets` and `sudo journalctl -u nixfleet-secrets`. Verify the destination and permissions without printing the secret. Reload or restart consumers that only read credentials at startup.
+Check `systemctl status nixfleet-secrets` and `journalctl -u nixfleet-secrets`. Verify the destination and permissions without printing the secret. Reload or restart consumers that only read credentials at startup.
 
 Revoking access stops future updates. Removing a declaration or disabling the agent leaves local copies in place. Rotate exposed credentials and remove obsolete files explicitly.
 
