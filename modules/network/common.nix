@@ -20,6 +20,7 @@
 
   config = {
     nixfleet.common.network = {
+      # Use networkd for DHCP instead of running a second DHCP client by default.
       dhcpcd.enable = lib.mkDefault false;
     };
 
