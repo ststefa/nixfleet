@@ -100,6 +100,12 @@
         mainUser = "rsq1";
       };
 
+      wy-lsv6 = mkHost {
+        hostname = "wy-lsv6";
+        system = "x86_64-linux";
+        mainUser = "s6lv";
+      };
+
       raspi-u5mi = mkHost {
         hostname = "raspi-u5mi";
         system = "aarch64-linux";
