@@ -14,7 +14,7 @@
     # This would not usually be possible as sudo will not evaluate the alias
     sudo = "sudo ";
     # ls
-    la = "ll -A";
+    la = "ll -a";
     # systemd
     syc = "systemctl";
     joc = "journalctl";
