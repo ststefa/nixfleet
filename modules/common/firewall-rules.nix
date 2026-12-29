@@ -99,7 +99,6 @@ in
       };
     }
     (lib.mkIf (firewall.enable && renderedRules != "") {
-      networking.nftables.enable = lib.mkDefault true;
       networking.firewall.extraInputRules = renderedRules;
       assertions = [
         {

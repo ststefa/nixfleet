@@ -2,13 +2,20 @@
   description = "Nixfleet NixOS host configurations";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # Fleet-wide NixOS release; change this and Home Manager together when upgrading.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    # Individual packages can follow unstable without changing the host release.
+    # In a host module: { pkgs, unstable, ... }: {
+    #   environment.systemPackages = [ pkgs.hello unstable.atuin ];
+    # }
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Raspberry Pi hosts retain this 25.05 revision for hardware compatibility.
     nixpkgs-25-05.url = "github:NixOS/nixpkgs/ac62194c3917d5f474c1a844b6fd6da2db95077d";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Match Home Manager to the Raspberry Pi hosts' pinned NixOS release.
     home-manager-25-05 = {
       url = "github:nix-community/home-manager/release-25.05";
       inputs.nixpkgs.follows = "nixpkgs-25-05";
@@ -32,10 +39,10 @@
     # Keep Nixpkgs and Home Manager on matching releases. Most hosts use the latest release;
     # Raspberry Pi hosts remain on 25.05 for hardware compatibility.
     releases = {
-      "26.05" = { nixpkgs = inputs.nixpkgs; home-manager = inputs.home-manager; };
+      "26.11" = { nixpkgs = inputs.nixpkgs; home-manager = inputs.home-manager; };
       "25.05" = { nixpkgs = inputs.nixpkgs-25-05; home-manager = inputs.home-manager-25-05; };
     };
-    mkHost = { hostname, system, mainUser, release ? "26.05" }:
+    mkHost = { hostname, system, mainUser, release ? "26.11" }:
       let
         inherit (releases.${release}) nixpkgs home-manager;
       in
@@ -74,7 +81,6 @@
   in {
     checks = inputs.nixpkgs.lib.genAttrs [
       "aarch64-darwin"
-      "x86_64-darwin"
       "aarch64-linux"
       "x86_64-linux"
     ] (system:

@@ -66,6 +66,10 @@ in
         DynamicUser = lib.mkForce false;
       };
     };
-    services.journald.extraConfig = lib.mkAfter "Storage=persistent";
+    services.journald = if lib.versionAtLeast lib.trivial.release "26.11" then {
+      settings.Journal.Storage = "persistent";
+    } else {
+      extraConfig = lib.mkAfter "Storage=persistent";
+    };
   };
 }
