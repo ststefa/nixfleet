@@ -66,6 +66,7 @@ Plain `just status` targets your local `HEAD`, which can lag behind automated up
 | Task | Start here |
 | --- | --- |
 | Check a rollout or roll back | [Deployment and recovery](docs/deployment.md) · [Troubleshooting](docs/troubleshooting.md) |
+| Operate the VM host | [Incus](docs/incus.md) |
 | Change host settings | [Configuration guide](docs/options.md) · [Network and firewall](docs/network.md) |
 | Change boot or storage | [Boot and storage](docs/storage.md) |
 | Operate services | [Service and shell configuration](docs/services.md) · [Logging](docs/opensearch.md) · [Secrets](docs/secrets.md) |

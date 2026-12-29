@@ -72,6 +72,7 @@
           ./modules/services/secrets.nix
 
           ./modules/roles/opensearch
+          ./modules/roles/incus
 
           ./site/site-defaults.nix
 
@@ -88,6 +89,7 @@
         pkgs = inputs.nixpkgs.legacyPackages.${system};
       in {
         firewall = import ./tests/firewall.nix { inherit pkgs; nixpkgs = inputs.nixpkgs; };
+        incus = import ./tests/incus.nix { inherit pkgs; nixpkgs = inputs.nixpkgs; };
         comin-reboot = import ./tests/comin-reboot.nix { inherit pkgs; };
       } // inputs.nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
         logging = import ./modules/roles/opensearch/tests { inherit pkgs; nixpkgs = inputs.nixpkgs; };
