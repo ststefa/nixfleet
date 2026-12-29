@@ -30,6 +30,10 @@ Enable `nixfleet.services.caddy.enable` on a host to serve HTTP applications thr
 
 Virtual hosts write JSON access logs to the system journal by default. The OpenSearch client forwards them alongside other journal entries; the OpenSearch server also collects its own journal. In Dashboards, filter by `caddy.vhost: "app.example.org"` and `caddy.log_type: "access"` or `caddy.log_type: "error"`. The host field contains the requested host in lowercase without its port; aliases remain distinct. Caddy events without a request host use `caddy` as the host. A failed request can produce both an access event and an error event. Override a virtual host's native `logFormat` option to use a different destination.
 
+Use `caddy.request.client_ip` to filter by Caddy's client IP and `caddy.request.method` for the HTTP method, for example `caddy.request.client_ip: "192.0.2.10" AND caddy.request.method: "GET"`. Caddy's client IP depends on its trusted proxy configuration. These fields are present only when the request contains the corresponding values.
+
+Other searchable fields include `caddy.request.uri` (including query parameters), `caddy.request.path` (without query parameters), `caddy.request.protocol`, `caddy.response.status`, `caddy.response.size` in bytes and `caddy.duration` in seconds. Long URIs and paths above 8191 characters remain in the event but are not indexed as keyword values.
+
 Define a virtual host for each public name. For example, with externally provisioned certificate files:
 
 ```nix

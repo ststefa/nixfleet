@@ -30,6 +30,18 @@ let
       application.type = "flat_object";
       caddy.properties.vhost.type = "keyword";
       caddy.properties.log_type.type = "keyword";
+      caddy.properties.request.properties = {
+        client_ip.type = "ip";
+        method.type = "keyword";
+        uri = { type = "keyword"; ignore_above = 8191; };
+        path = { type = "keyword"; ignore_above = 8191; };
+        protocol.type = "keyword";
+      };
+      caddy.properties.response.properties = {
+        status.type = "integer";
+        size.type = "long";
+      };
+      caddy.properties.duration.type = "double";
       journal = { type = "object"; enabled = false; };
       error.properties.message.type = "text";
     };

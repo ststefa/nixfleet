@@ -6,7 +6,7 @@
       type = "log";
       log_fields = {
         _SYSTEMD_UNIT = "caddy.service";
-        message = ''{"logger":"http.log.access","request":{"host":"Example.org:443"}}'';
+        message = ''{"logger":"http.log.access","request":{"host":"Example.org:443","client_ip":"192.0.2.10","method":"GET","uri":"/api/items?limit=10","proto":"HTTP/2.0"},"status":200,"size":1234,"duration":0.125}'';
       };
     }];
     outputs = [{
@@ -14,7 +14,72 @@
       conditions = [{ type = "vrl"; source = ''
         assert_eq!(.caddy.vhost, "example.org")
         assert_eq!(.caddy.log_type, "access")
+        assert_eq!(.caddy.request.client_ip, "192.0.2.10")
+        assert_eq!(.caddy.request.method, "GET")
+        assert_eq!(.caddy.request.uri, "/api/items?limit=10")
+        assert_eq!(.caddy.request.path, "/api/items")
+        assert_eq!(.caddy.request.protocol, "HTTP/2.0")
+        assert_eq!(.caddy.response.status, 200)
+        assert_eq!(.caddy.response.size, 1234)
+        assert_eq!(.caddy.duration, 0.125)
         assert_eq!(.application.request.host, "Example.org:443")
+      ''; }];
+    }];
+  }
+  {
+    name = "Invalid Caddy response values do not enter typed fields";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _SYSTEMD_UNIT = "caddy.service";
+        message = ''{"request":{"uri":"/health"},"status":"bad","size":-1,"duration":-1}'';
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.caddy.request.path, "/health")
+        assert!(!exists(.caddy.response))
+        assert!(!exists(.caddy.duration))
+        assert_eq!(.application.status, "bad")
+      ''; }];
+    }];
+  }
+  {
+    name = "Caddy accepts IPv6 and leaves invalid client IPs unindexed";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _SYSTEMD_UNIT = "caddy.service";
+        message = ''{"request":{"client_ip":"2001:db8::10","method":"POST"}}'';
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert_eq!(.caddy.request.client_ip, "2001:db8::10")
+        assert_eq!(.caddy.request.method, "POST")
+      ''; }];
+    }];
+  }
+  {
+    name = "Caddy keeps malformed client IPs out of the IP mapping";
+    inputs = [{
+      insert_at = "normalize";
+      type = "log";
+      log_fields = {
+        _SYSTEMD_UNIT = "caddy.service";
+        message = ''{"request":{"client_ip":"invalid","method":"GET"}}'';
+      };
+    }];
+    outputs = [{
+      extract_from = "normalize";
+      conditions = [{ type = "vrl"; source = ''
+        assert!(!exists(.caddy.request.client_ip))
+        assert_eq!(.caddy.request.method, "GET")
+        assert_eq!(.application.request.client_ip, "invalid")
       ''; }];
     }];
   }

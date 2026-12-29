@@ -10,6 +10,16 @@ Open Dashboards, choose the **Global** tenant and open **Discover**. Start with 
 
 On a fresh backend, create these index patterns with `@timestamp` as the time field. Patterns and saved searches are application data. Manage security roles and mappings in Git because deployment reapplies them.
 
+## Add searchable fields
+
+Use this procedure when a new log value should be available as a field for searching or filtering in Dashboards, for example a virtual host from a Caddy access log.
+
+Define the field and its type in the [index mappings](../modules/roles/opensearch/files/index-definitions.nix). The mappings disable dynamic field creation, and application JSON is stored as a `flat_object`; expose fields that need their own Dashboards filter explicitly. Add extraction to the [Vector normalization](../modules/roles/opensearch/files/normalize.vrl) when the event does not already contain the field, and cover the change in the [Vector tests](../modules/roles/opensearch/tests/vector.nix). Use a `keyword` field for exact-match filters, as with `firewall.action` and `caddy.vhost`.
+
+Deploy the server configuration and check that `opensearch-config` and Vector start successfully. The provisioning service updates the index templates for future indices and applies the mapping to existing `logs-system-*` and `logs-firewall-*` indices. Existing documents do not automatically gain values produced by a new normalization rule; those values appear in newly processed events. Changing the type of an existing field requires a migration rather than simply applying a new mapping.
+
+In Dashboards, select the appropriate tenant and open **Management → Dashboards Management → Index Patterns**. For each affected pattern, such as `logs-*` or `logs-system-*`, open it and use **Refresh field list** (the round arrow in the upper right). Then return to Discover and search for a recent event. If a field is reported as unknown, check the deployed mapping and refresh the field list for the pattern currently selected in Discover; the backend mapping and the saved Dashboards field list are separate.
+
 ## Connect a host
 
 The [site policy](../site/roles/opensearch.nix) enables the client by default on hosts without the server role and supplies the endpoint. To opt out on a host, set `nixfleet.roles.opensearch.client.enable = false;`. The server also accepts Syslog. Keep ingestion on a trusted network because these inputs use plaintext without client authentication.

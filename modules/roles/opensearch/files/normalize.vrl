@@ -36,6 +36,36 @@ if starts_with(strip_whitespace(message), "{") {
         if match(request_host, r'^[^:]+:\d+$') { request_host = replace(request_host, r':\d+$', "") }
         .caddy.vhost = downcase(request_host)
       }
+      client_ip = string(application.request.client_ip) ?? ""
+      method = string(application.request.method) ?? ""
+      uri = string(application.request.uri) ?? ""
+      protocol = string(application.request.proto) ?? ""
+      if is_ipv4(client_ip) || is_ipv6(client_ip) || method != "" || uri != "" || protocol != "" {
+        .caddy.request = {}
+        if is_ipv4(client_ip) || is_ipv6(client_ip) { .caddy.request.client_ip = client_ip }
+        if method != "" { .caddy.request.method = method }
+        if uri != "" {
+          .caddy.request.uri = uri
+          .caddy.request.path = replace(uri, r'\?.*$', "")
+        }
+        if protocol != "" { .caddy.request.protocol = protocol }
+      }
+      status = -1
+      size = -1
+      if is_integer(application.status) { status = to_int(application.status) ?? -1 }
+      if is_integer(application.size) { size = to_int(application.size) ?? -1 }
+      if (status >= 100 && status <= 999) || size >= 0 {
+        .caddy.response = {}
+        if status >= 100 && status <= 999 { .caddy.response.status = status }
+        if size >= 0 { .caddy.response.size = size }
+      }
+      elapsed = -1.0
+      if is_integer(application.duration) || is_float(application.duration) {
+        elapsed = to_float(application.duration) ?? -1.0
+      }
+      if elapsed >= 0 {
+        .caddy.duration = elapsed
+      }
     }
   } else {
     .error = {"message": "Message starts with JSON but is not a valid JSON object"}
