@@ -1,6 +1,12 @@
-{ lib, ... }:
+{ lib, options, ... }:
 
 {
+  # Retain the NixOS prompt, but omit its extra newline before each prompt.
+  programs.bash.promptInit = lib.mkDefault (lib.replaceStrings
+    [ "PS1=\"\\n" ]
+    [ "PS1=\"" ]
+    options.programs.bash.promptInit.default);
+
   programs.bash.interactiveShellInit = ''
     HISTSIZE=100000
     HISTFILESIZE=200000
