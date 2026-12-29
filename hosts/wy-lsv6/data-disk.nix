@@ -20,7 +20,8 @@ in
           type = "filesystem";
           format = "ext4";
           mountpoint = storageMount;
-          # Bind mounts belong under the installation root, not the live system.
+          # These Disko hooks prepare bind mounts under the installation root;
+          # the installed system uses the fileSystems declarations below.
           preMountHook = ''
             if [ "${mountRoot}" = "/" ] || ! mountpoint -q "${mountRoot}"; then
               echo "Mount the installation root at ${mountRoot} before mounting the data disk" >&2
