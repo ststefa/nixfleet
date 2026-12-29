@@ -44,9 +44,17 @@ done
 
 python3 "$CREDENTIAL_SCRIPT"
 install -d -m 0711 -o opensearch-dashboards -g opensearch-dashboards "$DASHBOARDS_DIR"
+if [ -f "$DASHBOARDS_DIR/opensearch_dashboards.yml" ]; then
+    chmod 0600 "$DASHBOARDS_DIR/opensearch_dashboards.yml"
+fi
 install -m 0400 -o opensearch-dashboards -g opensearch-dashboards \
     "$BOOTSTRAP_DIR/kibanaserver-password" "$DASHBOARDS_DIR/backend-password"
 install -m 0400 -o opensearch-dashboards -g opensearch-dashboards \
     "$BOOTSTRAP_DIR/cookie-password" "$DASHBOARDS_DIR/cookie-password"
+chmod 0755 "$DASHBOARDS_DIR"
 install -d -m 0700 -o vector -g vector /var/lib/vector
 install -m 0400 -o vector -g vector "$BOOTSTRAP_DIR/vector-secrets.json" /var/lib/vector/opensearch-secrets.json
+
+# Existing bootstrap files may predate the current file permission policy.
+find "$BOOTSTRAP_DIR" -maxdepth 1 -type f -exec chmod go-rwx -- {} +
+chmod 0755 "$BOOTSTRAP_DIR"

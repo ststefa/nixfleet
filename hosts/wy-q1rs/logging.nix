@@ -19,10 +19,10 @@ in
   };
 
   # Certbot on apume connects as rsq1; Caddy reads the files through its group.
-  systemd.services.caddy.serviceConfig.StateDirectoryMode = "0751";
+  systemd.services.caddy.serviceConfig.StateDirectoryMode = "0755";
   systemd.tmpfiles.rules = [
-    "d /var/lib/caddy 0751 caddy caddy -"
-    "d /var/lib/caddy/tls 2750 rsq1 caddy -"
+    "d /var/lib/caddy 0755 caddy caddy -"
+    "d /var/lib/caddy/tls 2755 rsq1 caddy -"
   ];
 
   # Certbot on apume distributes certificates through the administrator account.

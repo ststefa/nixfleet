@@ -32,7 +32,7 @@
         # Restarting this required oneshot would stop comin during its own switch.
         # Apply bootstrap changes on the next boot or an explicit coordinated restart.
         restartIfChanged = false;
-        path = [ pkgs.coreutils pkgs.openssh ];
+        path = [ pkgs.coreutils pkgs.findutils pkgs.openssh ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
@@ -50,6 +50,8 @@
 
           # Preserve the private key; fail rather than replace an unreadable key.
           chmod 0600 "$comin_key"
+          find /var/lib/comin/ssh -maxdepth 1 -type f ! -name id_ed25519.pub -exec chmod go-rwx -- {} +
+          chmod 0755 /var/lib/comin/ssh
           comin_public_key=$(ssh-keygen -y -P "" -f "$comin_key")
           # ssh-keygen may include the stored comment; retain only type and key data.
           read -r comin_key_type comin_key_data _comin_key_comment <<< "$comin_public_key"

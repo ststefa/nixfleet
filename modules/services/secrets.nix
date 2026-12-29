@@ -9,12 +9,20 @@ let
   }) cfg.secrets;
   prepareSecrets = pkgs.writeShellScript "nixfleet-secrets-prepare" ''
     set -euo pipefail
-    export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.findutils ]}
     install -d -m 0711 -o root -g root /var/lib/nixfleet ${secretDirectory}
+    # Protect retained or previously rendered files before exposing directory listings.
+    find ${secretDirectory} -maxdepth 1 -type f -exec chmod go-rwx -- {} +
+    for identity in ${lib.escapeShellArg cfg.roleIdFile} ${lib.escapeShellArg cfg.secretIdFile}; do
+      if [ -f "$identity" ]; then
+        chmod go-rwx -- "$identity"
+      fi
+    done
     ${lib.concatMapStringsSep "\n" (secret:
       "${pkgs.runtimeShell} ${./secrets-link.sh} "
       + lib.escapeShellArgs [ secret.file secret.destination secret.owner secret.group secret.mode ]
     ) secrets}
+    chmod 0755 /var/lib/nixfleet ${secretDirectory}
   '';
   agentConfig = pkgs.writeText "nixfleet-secrets.json" (builtins.toJSON ({
     vault.address = cfg.address;
@@ -157,7 +165,7 @@ in
       serviceConfig = {
         ExecStart = "${pkgs.openbao}/bin/bao agent -config=${agentConfig}";
         RuntimeDirectory = "nixfleet-secrets";
-        RuntimeDirectoryMode = "0700";
+        RuntimeDirectoryMode = "0755";
         UMask = "0077";
         Restart = "always";
         RestartSec = "30s";

@@ -93,8 +93,8 @@ in
         group = name;
       });
       systemd.tmpfiles.rules = [
-        "d ${dashboardsDir} 0711 opensearch-dashboards opensearch-dashboards -"
-        "d ${dashboardsDir}/oidc 0700 opensearch-dashboards opensearch-dashboards -"
+        "d ${dashboardsDir} 0755 opensearch-dashboards opensearch-dashboards -"
+        "d ${dashboardsDir}/oidc 0755 opensearch-dashboards opensearch-dashboards -"
         "e ${cfg.vectorDataDir}/rejected - - - 14d"
       ];
 

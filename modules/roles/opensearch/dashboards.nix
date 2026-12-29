@@ -46,7 +46,7 @@ in
       unitConfig.ConditionFileNotEmpty = lib.optionals cfg.oidc.enable [ cfg.oidc.clientIdFile cfg.oidc.clientSecretFile ];
       serviceConfig = {
         DynamicUser = lib.mkForce false;
-        StateDirectoryMode = "0711";
+        StateDirectoryMode = "0755";
         Restart = "on-failure";
         RestartSec = "10s";
       };

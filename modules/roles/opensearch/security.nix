@@ -99,7 +99,7 @@ in
       unitConfig.RequiresMountsFor = [ cfg.dataDir cfg.vectorDataDir ];
       before = [ "opensearch.service" ];
       environment = commonEnvironment // { CREDENTIAL_SCRIPT = "${./files/bootstrap.py}"; };
-      path = [ pkgs.openssl pkgs.coreutils pkgs.gnugrep python ];
+      path = [ pkgs.openssl pkgs.coreutils pkgs.findutils pkgs.gnugrep python ];
       serviceConfig = { Type = "oneshot"; UMask = "0077"; };
       script = builtins.readFile ./files/bootstrap.sh;
     };
