@@ -4,7 +4,7 @@ Start with the narrowest scope that matches the change. A different interface on
 
 ## Host configuration
 
-The [flake](../flake.nix) registers each host explicitly. Its `configuration.nix` selects local files. Choose boot and network profiles independently so machines can share network settings without sharing a disk layout or bootloader.
+The [host list](../hosts/default.nix) registers each host explicitly. Its `host.nix` selects the architecture, administrator and release; `configuration.nix` selects local files. Choose boot and network profiles independently so machines can share network settings without sharing a disk layout or bootloader.
 
 ## Roles and site defaults
 

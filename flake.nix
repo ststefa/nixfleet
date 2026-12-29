@@ -13,10 +13,6 @@
       url = "github:nix-community/home-manager/release-25.05";
       inputs.nixpkgs.follows = "nixpkgs-25-05";
     };
-    # Workaround for repeated HTTP 504 errors from GitHub API and archive downloads:
-    # fetch both updateable Nixpkgs inputs directly through shallow Git clones.
-    #nixpkgs.url = "git+https://github.com/NixOS/nixpkgs.git?ref=nixos-26.05&shallow=1";
-    #nixpkgs-unstable.url = "git+https://github.com/NixOS/nixpkgs.git?ref=nixos-unstable&shallow=1";
 
     disko = {
       url = "github:nix-community/disko";
@@ -31,6 +27,10 @@
 
   outputs = inputs@{ nixpkgs-unstable, ... }:
   let
+    # Import the explicitly registered hosts and their per-host settings.
+    hosts = import ./hosts;
+    # Keep Nixpkgs and Home Manager on matching releases. Most hosts use the latest release;
+    # Raspberry Pi hosts remain on 25.05 for hardware compatibility.
     releases = {
       "26.05" = { nixpkgs = inputs.nixpkgs; home-manager = inputs.home-manager; };
       "25.05" = { nixpkgs = inputs.nixpkgs-25-05; home-manager = inputs.home-manager-25-05; };
@@ -87,38 +87,8 @@
         logging = import ./modules/roles/opensearch/tests { inherit pkgs; nixpkgs = inputs.nixpkgs; };
       });
 
-    nixosConfigurations = {
-      wy-elo2 = mkHost {
-        hostname = "wy-elo2";
-        system = "x86_64-linux";
-        mainUser = "2leo";
-      };
-
-      wy-q1rs = mkHost {
-        hostname = "wy-q1rs";
-        system = "x86_64-linux";
-        mainUser = "rsq1";
-      };
-
-      wy-lsv6 = mkHost {
-        hostname = "wy-lsv6";
-        system = "x86_64-linux";
-        mainUser = "s6lv";
-      };
-
-      raspi-u5mi = mkHost {
-        hostname = "raspi-u5mi";
-        system = "aarch64-linux";
-        mainUser = "miu5";
-        release = "25.05";
-      };
-
-      raspi-5zhd = mkHost {
-        hostname = "raspi-5zhd";
-        system = "aarch64-linux";
-        mainUser = "hd5z";
-        release = "25.05";
-      };
-    };
+    nixosConfigurations = builtins.mapAttrs
+      (hostname: host: mkHost (host // { inherit hostname; }))
+      hosts;
   };
 }

@@ -1,6 +1,6 @@
 # Migrate an installed NixOS host
 
-Use this template to bring an existing installation under fleet management without repartitioning it. For a blank machine, start with [installation from USB](../../docs/installation.md). Only machines registered in [flake.nix](../../flake.nix) participate in deployment.
+Use this template to bring an existing installation under fleet management without repartitioning it. For a blank machine, start with [installation from USB](../../docs/installation.md). Only machines registered in [hosts/default.nix](../default.nix) participate in deployment.
 
 ## Preserve access and boot settings
 
@@ -17,17 +17,18 @@ Carry over separate mount definitions, bootloader settings and required local se
 
 ## Register and publish
 
-Add a matching entry to `nixosConfigurations` in the flake. Use a regular administrator account.
+Set the architecture and a regular administrator account in the copied `hosts/my-host/host.nix`.
 
 ```nix
-my-host = mkHost {
-  hostname = "my-host";
+{
   system = "x86_64-linux";
   mainUser = "admin";
-};
+}
 ```
 
-Choose the architecture with `system` and the NixOS release with `release`. Omit `release` to use the site default. For example, the [Raspberry Pi hosts](../../docs/storage.md#keeping-a-compatible-nixos-release-on-raspberry-pi) use `system = "aarch64-linux";` and `release = "25.05";` to retain a compatible release. The release selects matching Nixpkgs and Home Manager inputs; add another pair in `flake.nix` when a different release is needed. Keep the installed `system.stateVersion` when changing releases.
+Add `"my-host"` to the explicit list in [hosts/default.nix](../default.nix). The directory and list entry define the hostname; copying a directory without registering it does not add a host.
+
+Choose the NixOS release with `release`. Omit it to use the flake default. For example, the [Raspberry Pi hosts](../../docs/storage.md#keeping-a-compatible-nixos-release-on-raspberry-pi) use `system = "aarch64-linux";` and `release = "25.05";` to retain a compatible release. The release selects matching Nixpkgs and Home Manager inputs; add another pair in `flake.nix` when a different release is needed. Keep the installed `system.stateVersion` when changing releases.
 
 Keep credentials outside Git and provision any required [secrets](../../docs/secrets.md) separately.
 
@@ -42,9 +43,11 @@ Review the [administrator keys](../../site/common/users.nix) and [Git remote](..
 
 ```sh
 just eval
-git add flake.nix flake.lock hosts/my-host
+git add hosts/default.nix hosts/my-host
 git diff --cached
 ```
+
+If you added a release input, stage the corresponding `flake.nix` and `flake.lock` changes as well.
 
 Once reviewed, commit and publish the configuration. The push makes the revision available to all existing hosts.
 

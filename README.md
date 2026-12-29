@@ -4,7 +4,7 @@ Nixfleet manages a fleet of NixOS machines from one Git repository. Each host pu
 
 ## How the fleet works
 
-**Git defines the desired state.** The [flake](flake.nix) registers each host and selects its architecture and Nixpkgs input. The [lockfile](flake.lock) pins the exact revisions. A commit describes the whole fleet, even when it changes only one machine.
+**Git defines the desired state.** The [host list](hosts/default.nix) registers each host explicitly; its `host.nix` selects the architecture and NixOS release. The [flake](flake.nix) assembles the configurations and the [lockfile](flake.lock) pins the exact input revisions. A commit describes the whole fleet, even when it changes only one machine.
 
 **Hosts share policy and keep their own hardware settings.** [Site defaults](site/README.md) set policy for this installation. Each [host](hosts/) selects boot and network profiles and overrides defaults where needed.
 
@@ -13,7 +13,7 @@ Nixfleet manages a fleet of NixOS machines from one Git repository. Each host pu
 **Each host deploys independently.** Pushing to `main` makes a revision available to all hosts. Each host can be building, running the new system or still offline. A kernel change normally triggers an automatic [reboot](docs/deployment.md#automatic-reboots) after activation.
 
 **Hosts can run different NixOS releases.** Each host can use the default Nixpkgs input or select a separate revision for compatibility. The [Forgejo workflow](.forgejo/workflows/update-nixpkgs.yaml) updates the shared stable and unstable inputs. For example, the [Raspberry Pi hosts](docs/storage.md#keeping-a-compatible-nixos-release-on-raspberry-pi) stay on NixOS 25.05 while other hosts follow the shared stable input.
-1^
+
 **The fleet and its options are discoverable.** The flake exposes the hosts, roles and services in the fleet. Each host’s NixOS release and modules determine which options you can configure.
 
 **Secrets stay outside Git.** Hosts declare which files they need. The [OpenBao agent](docs/secrets.md) keeps local copies up to date so services can start even when OpenBao is unavailable.
