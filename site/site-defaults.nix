@@ -13,6 +13,7 @@
     ./common/wireless.nix
 
     ./services/atuin.nix
+    ./services/caddy.nix
     ./services/collectd.nix
     ./services/comin.nix
     ./services/locate.nix

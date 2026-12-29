@@ -18,16 +18,11 @@ in
     '';
   };
 
-  # Certbot on apume connects as rsq1; Caddy reads the files through its group.
-  systemd.services.caddy.serviceConfig.StateDirectoryMode = "0755";
+  # Preserve the existing certificate while moving distribution to the caddy account.
   systemd.tmpfiles.rules = [
-    "d /var/lib/caddy 0755 caddy caddy -"
-    "d /var/lib/caddy/tls 2755 rsq1 caddy -"
-  ];
-
-  # Certbot on apume distributes certificates through the administrator account.
-  users.users.rsq1.openssh.authorizedKeys.keys = [
-    "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDQXOTFjoks9PAgiKim5W0bZXJZeA3TNkgL+FHNX3JseDs07eC+NGnW8rLSVOu7LHboKb7s1aWqHRJIhN7j2hw0DMmGlXIZFwitV6EmiWMK4CLPCducEIGOVPmIbeHIKJKHkuKLPgiAJup3EE+R181AuE4tShWrUngQHU4ftcx/XK0dIs6h/olTHFA1wTdupJMkE2N/+5Z8WQvKjJEVcv23V6oGdKTKfYOFe1FVo//vgBc8Bwuih/7BDwBZmRM688vI635CujeKyBF5f72DApRhcNUiCa11ZXcPHpsIb1J+lAy3S72YXVSOkUjYSJAhJYLlmU/mbKiHrLA+igQCZ2z3 root@apume"
+    "d /var/lib/caddy/tls/osd.heldenzeit.net 2750 caddy caddy -"
+    "z /var/lib/caddy/tls/osd.heldenzeit.net/fullchain.pem 0640 caddy caddy -"
+    "z /var/lib/caddy/tls/osd.heldenzeit.net/privkey.pem 0640 caddy caddy -"
   ];
 
   nixfleet.services.secrets.secrets = {
