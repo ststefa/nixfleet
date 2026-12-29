@@ -146,6 +146,8 @@ in
             proxy_protocol v1
             versions 1.1
             keepalive off
+            # PROXY protocol uses a custom TLS dialer, so set the certificate name explicitly.
+            tls_server_name 127.0.0.1
             tls_trust_pool file /var/lib/incus/server.crt
           }
         }

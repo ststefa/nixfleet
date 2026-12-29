@@ -51,6 +51,7 @@ assert enabled.virtualisation.incus.preseed.config."authorization.client.oidc" =
 assert (builtins.head enabled.virtualisation.incus.preseed.projects).config.restricted == "true";
 assert (builtins.head enabled.virtualisation.incus.preseed.projects).config."features.networks" == "false";
 assert lib.hasInfix "tls_trust_pool file /var/lib/incus/server.crt" enabled.services.caddy.virtualHosts."incus.example.org".extraConfig;
+assert lib.hasInfix "tls_server_name 127.0.0.1" enabled.services.caddy.virtualHosts."incus.example.org".extraConfig;
 assert lib.hasInfix "reverse_proxy https://127.0.0.1:8443" enabled.services.caddy.virtualHosts."incus.example.org".extraConfig;
 assert lib.hasInfix "header_up Host {host}" enabled.services.caddy.virtualHosts."incus.example.org".extraConfig;
 assert lib.hasInfix "proxy_protocol v1" enabled.services.caddy.virtualHosts."incus.example.org".extraConfig;
