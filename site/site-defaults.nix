@@ -22,6 +22,7 @@
     ./services/resolved.nix
     ./services/secrets.nix
 
+    ./roles/incus.nix
     ./roles/opensearch.nix
   ];
 }
