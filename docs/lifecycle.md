@@ -4,6 +4,8 @@ A Git commit describes the whole fleet. Each host builds its own system from tha
 
 ## What changes during deployment
 
+A deployment moves through several distinct states. Comparing them shows whether a change is merely built, active now, or actually used at boot.
+
 | State | What it tells you | Where to check |
 | --- | --- | --- |
 | Desired | The revision the host should follow | The configured Git branch, normally `main` |
@@ -21,6 +23,8 @@ Comin normally activates a successful build immediately. A host can instead wait
 The activation method determines what persists. `test` changes the running system until the next activation or reboot. `boot` prepares the next startup while leaving the running system alone. `switch` changes both. [Reboot policy](deployment.md#automatic-reboots) controls when a required restart happens. Scheduling a reboot for the night still allows a daytime switch to restart services.
 
 ## Decide what to verify
+
+Each check establishes a different part of the deployment. Choose the checks that cover the change and its operational impact.
 
 - **Evaluation** checks whether Nix can construct the host configuration. Run `just eval` across the fleet to catch incompatible options and failed assertions.
 - **Tests** exercise the behavior covered by the checks available on the current platform. Run `just check` before publishing; Nix may reuse cached results. `just test` reruns the script test suite even when cached, but does not run every flake check. Comin does not run the test suite as part of deployment.

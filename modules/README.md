@@ -26,6 +26,8 @@ Use a role when one operational decision should coordinate several settings or s
 
 ## Configuration layers
 
+A role separates reusable component behavior from site policy and the choice made by an individual host. The following layers show where each decision belongs.
+
 | Decision | Owner | Example |
 | --- | --- | --- |
 | What does the software require? | Role under `modules/roles/` | A forwarding client needs a destination. |
@@ -35,6 +37,8 @@ Use a role when one operational decision should coordinate several settings or s
 NixOS merges these definitions into one configuration. The role reads the resulting options through `config`. Keeping host names and site addresses outside the implementation lets another site reuse it with different defaults. See [how priorities and lists combine](../docs/module-options.md#how-settings-combine).
 
 ## Develop a new role
+
+A new role begins with an explicit host choice and brings together the configuration needed to support it. The steps below follow the existing module structure.
 
 1. **Define the host's choice.** Start with a disabled-by-default option under `nixfleet.roles.<component>`. Split server and client settings only when hosts can take on distinct responsibilities.
 2. **Implement the behavior.** Use `modules/roles/<component>/default.nix` as the entry point. A small role can fit in that file. Split out submodules, scripts or package overrides as the component grows.

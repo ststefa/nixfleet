@@ -1,5 +1,7 @@
 # Boot and storage
 
+This guide covers boot profiles, release compatibility and disk management, followed by the storage arrangements of individual hosts.
+
 ## Boot profiles
 
 Choose a boot profile based on the firmware, kernel and console requirements. Both supplied profiles use systemd-boot with UEFI. The [standard profile](../modules/boot/standard.nix) enables serial login. The [Raspberry profile](../modules/boot/raspberry.nix) selects a board-specific kernel and leaves EFI variables untouched. Keep disk layout and device quirks with the host.
@@ -29,6 +31,8 @@ Decide whether the host needs the disk to boot or only certain services need it.
 **For an existing filesystem you want to keep, skip initialization.** Declare its mounts by stable identifier. A normal NixOS rebuild applies mount configuration without repartitioning the disk.
 
 ### Prepare a new disk
+
+Disk preparation is destructive. The following steps identify the intended device and generate a plan for review before anything is erased.
 
 1. On the host, compare `lsblk -o NAME,SIZE,MODEL,SERIAL,FSTYPE,UUID,MOUNTPOINTS` and `/dev/disk/by-id/` with the physical device. Check existing data on the disk and under the planned mountpoints. Back up anything needed.
 2. Use the [standalone data disk](../hosts/wy-q1rs/data-disk.nix) as a template. Include only the new disk in this file and import it into the host. Require the mount for services that would otherwise write to the root filesystem.

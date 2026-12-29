@@ -10,6 +10,8 @@ For fetch errors, verify [DNS](network.md#dns-and-dhcp), the trusted Git server 
 
 ## Evaluation or activation fails
 
+The right recovery depends on whether the host failed while evaluating the configuration or while activating it. Start with the reported failure and check the corresponding cause below.
+
 - If the lockfile needs changes, reconcile `flake.nix` and `flake.lock` in the checkout with `nix flake lock`. Review the diff, run `just eval` and publish them together.
 - For repeated GitHub gateway errors, check input availability before changing the pins. The [flake](../flake.nix) includes an alternative Git transport.
 - If user activation fails just after SSH logout, check whether logind stopped the user manager during the switch. The [site delay](../site/services/logind.nix) reduces this race. A changed delay takes effect after logind restarts or the host reboots.

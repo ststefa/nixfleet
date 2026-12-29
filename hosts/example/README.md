@@ -4,6 +4,8 @@ Use this template to bring an existing installation under fleet management witho
 
 ## Preserve access and boot settings
 
+Migrating an existing machine should preserve its installed boot and access settings. Record and back up those details before adapting the template.
+
 Back up `/etc/nixos` on the target and keep a recovery console available. Record the installed `system.stateVersion`, bootloader, filesystems, network and administrator access. Preserve these during enrollment. Treat bootloader and disk migrations as separate changes. If retaining GRUB, explicitly disable the profile’s systemd-boot default and preserve the installed GRUB settings.
 
 From the development checkout, create a new host directory and retrieve the installed hardware configuration. Replace `my-host` with the actual hostname and use the existing SSH account.
@@ -16,6 +18,8 @@ scp my-host:/etc/nixos/hardware-configuration.nix hosts/my-host/hardware-configu
 Carry over separate mount definitions, bootloader settings and required local services. If the machine already uses Disko, retain its existing disk modules and imports. Choose [boot](../../docs/storage.md#boot-profiles) and [network](../../docs/network.md) profiles independently. Review the [site defaults](../../site/README.md), especially SSH keys, sudo and firewall access.
 
 ## Register and publish
+
+The fleet needs a host definition and a published revision before the existing machine can be tested against the new configuration.
 
 Set the architecture and a regular administrator account in the copied `hosts/my-host/host.nix`.
 
@@ -59,6 +63,8 @@ git push origin HEAD:main && git rev-parse HEAD
 For a new installation, [return to the live system procedure](../../docs/installation.md#4-transfer-the-published-revision). The remaining steps apply only to an existing installation.
 
 ## Test the migration
+
+Test the published configuration on the existing host before handing deployment over to Comin. This makes it possible to verify access and service behavior first.
 
 Transfer the published commit to a fresh directory on the running host.
 

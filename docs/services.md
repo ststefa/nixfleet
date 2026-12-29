@@ -1,5 +1,7 @@
 # Service and shell configuration
 
+This guide describes shared shell settings and service integrations, including where to set site-wide preferences and host-specific overrides.
+
 ## Shell settings
 
 Use [site shell policy](../site/common/shell.nix) for shared aliases and Bash history preferences. Keep service shortcuts with the service that provides them. Put machine-specific changes in the host configuration.

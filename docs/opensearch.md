@@ -28,6 +28,8 @@ Journal retention and local buffering help bridge outages. Full disks, expired j
 
 ## Bring up the server
 
+Starting the logging server requires its data volume, credentials and dependent services to be ready. Check these in order before testing access through Dashboards.
+
 1. Verify the data volume is mounted before starting the backend or Vector. For example, run `findmnt /data` on [wy-q1rs](storage.md#optional-storage-on-wy-q1rs).
 2. Point the Dashboards DNS name at the server. Configure Caddy with a matching certificate chain and private key and proxy to `127.0.0.1:5601`. On wy-q1rs, Certbot on apume distributes these files and reloads Caddy after renewal. The backend uses a separate internal CA.
 3. Configure OpenBao sign-in and provision the [host identity](secrets.md). Declare the required secret files in the server configuration.

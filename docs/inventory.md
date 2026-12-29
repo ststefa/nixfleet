@@ -4,6 +4,8 @@ Run these commands from a checkout with Nix, Just and Python 3. They read local 
 
 ## Find a host or role
 
+The inventory commands provide an overview of registered hosts and roles before you inspect an individual configuration.
+
 ```sh
 just hosts
 just host wy-q1rs
@@ -30,6 +32,8 @@ just compare services.openssh.ports
 A path that exists on only some releases appears as `<missing>` on the others. A configured `null` is a real value. A path missing everywhere produces an error.
 
 ## Inspect inputs and resources
+
+Inventory also exposes the selected inputs and host resources, so you can inspect them without logging in to each machine.
 
 - `just inputs` shows direct lockfile inputs. Age counts UTC calendar days since the locked revision's modification date. A fixed revision appears as `pinned`.
 - `just firewall wy-q1rs` shows named allowances, native port and range declarations, and trusted interfaces. Check the [live firewall](network.md#firewall-ownership) for custom rules and actual reachability.

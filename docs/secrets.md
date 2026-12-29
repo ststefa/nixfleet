@@ -4,6 +4,8 @@ Services read local files. The OpenBao agent refreshes them in the background, s
 
 ## Declare a file
 
+A secret declaration connects an OpenBao field to a persistent local file consumed by a service. The secret value itself stays outside the host configuration.
+
 Put the complete file contents in the OpenBao field `value`. In the host configuration, declare only the API path and the destination.
 
 ```nix
@@ -51,6 +53,8 @@ bao write -f -field=secret_id "auth/approle/role/$role/secret-id" |
 The commands refuse to overwrite existing files. If provisioning fails, check for empty files and resolve the failure before retrying. The agent starts once both files contain data. Restart it after replacing an active identity.
 
 ## Verify and rotate
+
+Secret delivery and rotation involve both the local file and its consuming service. Verify each part without exposing the secret value.
 
 Check `systemctl status nixfleet-secrets` and `journalctl -u nixfleet-secrets`. Verify the destination and permissions without printing the secret. Reload or restart consumers that only read credentials at startup.
 

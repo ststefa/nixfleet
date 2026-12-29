@@ -48,6 +48,8 @@ Run `just` to list all commands. See [Fleet inventory](docs/inventory.md) and [C
 
 ## Make and verify a change
 
+A change starts in the local checkout and reaches hosts only after it has been published. The following steps cover review, validation and rollout.
+
 1. Edit `hosts/<hostname>/` for one machine or `site/` for a fleet-wide change. See [where settings belong](docs/module-options.md).
 2. Run `just eval` to evaluate the fleet and `just check` for the local platform checks. Review the diff, commit and push to `main` when ready to deploy.
 3. Check the published revision from the repository root.

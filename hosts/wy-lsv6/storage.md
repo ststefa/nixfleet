@@ -8,6 +8,8 @@ Use the [installation guide](../../docs/installation.md) for the live environmen
 
 ## Prepare the disks
 
+The installation uses separate eMMC and SSD devices. Identify both against the declared configuration before running Disko.
+
 On the live system, inspect `lsblk -o NAME,SIZE,MODEL,SERIAL,TRAN,FSTYPE,UUID,MOUNTPOINTS`, `ls -l /dev/disk/by-id/` and `findmnt`. Match the eMMC and SSD paths in the two files to the physical devices and verify that neither is the installer or an active filesystem. Stop if the identity or existing contents are uncertain.
 
 From the reviewed Nixfleet checkout on the live system, generate dry-run scripts for both modes using the complete host configuration. Inspect both printed scripts and confirm that they target exactly the intended eMMC and SSD before running either for real:
